@@ -1,0 +1,156 @@
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, #162442 0%, #060911 72%);
+    color: #f1f5f9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* iOS safe-area support */
+.safe-top {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+.safe-bottom {
+    padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+#cube-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+#cube-canvas:active {
+    cursor: grabbing;
+}
+
+/* Sleek tactile speedcube keys */
+.move-btn {
+    position: relative;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.98) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 3px 0 #04070e, 0 4px 10px rgba(0, 0, 0, 0.35);
+    transition: transform 0.07s ease, box-shadow 0.07s ease, background 0.12s ease, border-color 0.12s ease;
+    touch-action: manipulation;
+}
+.move-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(41, 56, 80, 0.95) 0%, rgba(20, 30, 50, 0.98) 100%);
+    border-color: rgba(148, 163, 184, 0.4);
+}
+.move-btn:active:not(:disabled), .move-btn.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #04070e;
+}
+.move-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.action-btn-primary {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    box-shadow: 0 3px 0 #1d4ed8, 0 6px 16px rgba(37, 99, 235, 0.35);
+    transition: transform 0.08s ease, filter 0.12s ease;
+    touch-action: manipulation;
+}
+.action-btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d4ed8; }
+
+.action-btn-amber {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    box-shadow: 0 3px 0 #b45309, 0 6px 16px rgba(217, 119, 6, 0.3);
+    transition: transform 0.08s ease;
+    touch-action: manipulation;
+}
+.action-btn-amber:active { transform: translateY(2px); box-shadow: 0 1px 0 #b45309; }
+
+.action-btn-emerald {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 3px 0 #047857, 0 6px 16px rgba(16, 185, 129, 0.3);
+    transition: transform 0.08s ease;
+    touch-action: manipulation;
+}
+.action-btn-emerald:active { transform: translateY(2px); box-shadow: 0 1px 0 #047857; }
+
+.action-btn-rose {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    box-shadow: 0 3px 0 #be123c, 0 6px 16px rgba(225, 29, 72, 0.32);
+    transition: transform 0.08s ease;
+    touch-action: manipulation;
+}
+.action-btn-rose:active { transform: translateY(2px); box-shadow: 0 1px 0 #be123c; }
+
+.glass-dock {
+    background: rgba(12, 18, 32, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+@media (min-width: 1024px) {
+    .glass-dock {
+        border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+}
+
+@keyframes hintPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85), 0 3px 0 #04070e; border-color: #34d399; }
+    50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0), 0 3px 0 #04070e; border-color: #6ee7b7; }
+}
+.hint-glow {
+    animation: hintPulse 1.05s infinite;
+    background: linear-gradient(180deg, #065f46 0%, #064e3b 100%) !important;
+    border-color: #34d399 !important;
+}
+
+@keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(260px) rotate(540deg); opacity: 0; }
+}
+.confetti-piece {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    animation: confettiFall 1.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    pointer-events: none;
+}
+
+/* Bottom sheet smooth slide animation */
+.sheet-backdrop {
+    transition: opacity 0.22s ease;
+}
+.sheet-panel {
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hide scrollbars cleanly for horizontal move strip */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Sleek dark scrollbars for modals */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+}
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.45);
+    border-radius: 9999px;
+}
