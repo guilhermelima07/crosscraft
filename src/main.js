@@ -115,6 +115,7 @@ const Game = {
             });
 
             this.initSubControllers();
+            SmartCube.preload();
 
             setTimeout(() => {
                 try {
