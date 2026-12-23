@@ -14,6 +14,7 @@ import {
     remapMoveToCrossColor
 } from '../src/constants.js';
 import { CrossSolver, trackPositionThroughMoves } from '../src/solver.js';
+import { ganFaceToCanonical, ganMoveToCanonicalId } from '../src/smartcube.js';
 
 CrossSolver.init();
 
@@ -130,4 +131,22 @@ test('Color Reflex orientation helper matches WCA BOY scheme', () => {
     // Yellow bottom, Green front -> Red right, Orange left
     const yg = getOrientationColors('yellow', 'green');
     assert.deepEqual(yg, { U: 'white', D: 'yellow', F: 'green', R: 'red', B: 'blue', L: 'orange' });
+});
+
+test('GAN hardware moves (White-Top / Green-Front) map cleanly into all 6 cross-color frames', () => {
+    // White cross on Bottom: GAN U (white) -> D, GAN D (yellow) -> U, GAN R (red) -> L, GAN L (orange) -> R
+    assert.equal(ganFaceToCanonical('U', 'white'), 'D');
+    assert.equal(ganFaceToCanonical('D', 'white'), 'U');
+    assert.equal(ganFaceToCanonical('F', 'white'), 'F');
+    assert.equal(ganFaceToCanonical('B', 'white'), 'B');
+    assert.equal(ganFaceToCanonical('R', 'white'), 'L');
+    assert.equal(ganFaceToCanonical('L', 'white'), 'R');
+
+    assert.equal(ganMoveToCanonicalId("U'", 'white'), MOVE_NAME_TO_ID["D'"]);
+    assert.equal(ganMoveToCanonicalId('R2', 'white'), MOVE_NAME_TO_ID['L2']);
+
+    // Yellow cross on Bottom: GAN frame is already identical to CROSS_SCHEMES.yellow!
+    assert.equal(ganFaceToCanonical('U', 'yellow'), 'U');
+    assert.equal(ganFaceToCanonical('R', 'yellow'), 'R');
+    assert.equal(ganMoveToCanonicalId("F'", 'yellow'), MOVE_NAME_TO_ID["F'"]);
 });

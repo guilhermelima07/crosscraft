@@ -36,6 +36,8 @@ import { Icons } from './icons.js';
 import { ColorReflexController } from './modes/colorReflex.js';
 import { BestCrossScoutController } from './modes/bestCrossScout.js';
 import { CrossPlusOneController } from './modes/crossPlusOne.js';
+import { LiveCubeController } from './modes/liveCube.js';
+import { SmartCube } from './smartcube.js';
 
 const WCA_LIMIT_MS = 15000;
 const DAILY_LADDER = [4, 5, 5, 6, 7];
@@ -233,6 +235,50 @@ const Game = {
             onStatsChanged: () => this.syncSettingsUI(),
             onToast: (msg, tone) => this.showToast(msg, tone)
         });
+
+        this.liveCtrl = new LiveCubeController({
+            panelEl: this.els.customModePanel,
+            timerEl: this.els.timerDisplay,
+            phaseEl: this.els.phaseLabel,
+            onConnectClick: () => this.handleBluetoothClick(),
+            onLoadPuzzle: ({ crossColor, scrambleMoves, initialCrossState, optimalPar, optimalSolution }) => {
+                this.state.activeCrossColor = crossColor;
+                this.state.scrambleMoves = scrambleMoves;
+                this.state.initialCrossState = initialCrossState;
+                this.state.currentCrossState = initialCrossState;
+                this.state.optimalPar = optimalPar;
+                this.state.optimalSolution = optimalSolution;
+                Cube3D.crossColor = crossColor;
+                Cube3D.yRot = this.state.yRot;
+                Cube3D.focusMode = this.state.focusMode;
+                Cube3D.blindHidden = false;
+                Cube3D.hiddenSideCenters = false;
+                Cube3D.activeEdgeCount = 4;
+                Cube3D.setNeonCorner(null);
+                Cube3D.setSlotMarkers(null, null);
+                Cube3D.allowCornerTap = false;
+                Cube3D.resetSolved();
+                scrambleMoves.forEach((mId) => Cube3D.applyMoveInstant(mId));
+                this.renderFrontColorBar();
+                this.updateXRay();
+                this.els.crossColorSwatch.style.backgroundColor = COLOR_CSS[crossColor];
+                this.els.badgePar.textContent = `PAR ${optimalPar}`;
+                this.els.badgeExtraSep.classList.remove('hidden');
+                this.els.badgeExtraText.classList.remove('hidden');
+                this.els.badgeExtraText.textContent = 'LIVE CUBE';
+                this.updateScrambleBar();
+            },
+            onPhysicalTurn: (canonMoveId) => {
+                Cube3D.animateMove(canonMoveId, 95, () => this.updateXRay());
+            },
+            onSolved: ({ moves, elapsedMs }) => {
+                this.state.elapsedMs = elapsedMs;
+                this.handleSolved({ moves, firstTry: true });
+            },
+            onToast: (msg, tone) => this.showToast(msg, tone)
+        });
+
+        SmartCube.on('status', () => this.syncBluetoothUI());
     },
 
     showFatalError(err) {
@@ -260,6 +306,8 @@ const Game = {
             loadingOverlay: $('loading-overlay'),
 
             headerModePill: $('header-mode-pill'),
+            btnBtConnect: $('btn-bt-connect'),
+            btBtnLabel: $('bt-btn-label'),
             btnDailyRun: $('btn-daily-run'),
             dailyBtnLabel: $('daily-btn-label'),
             btnProfile: $('btn-profile'),
@@ -493,6 +541,8 @@ const Game = {
 
         if (st.mode === 'lookahead' && this.lookaheadCtrl) {
             this.lookaheadCtrl.setViewRotation(newYRot);
+        } else if (st.mode === 'live' && this.liveCtrl) {
+            this.liveCtrl.setViewRotation(newYRot);
         } else {
             this.updateHUD();
         }
@@ -692,6 +742,11 @@ const Game = {
             this.syncSettingsUI();
         });
 
+        // Smart Cube Bluetooth connect/disconnect
+        if (this.els.btnBtConnect) {
+            this.els.btnBtConnect.addEventListener('click', () => this.handleBluetoothClick());
+        }
+
         // Scramble Copy & Hide/Show toggles
         if (this.els.btnCopyScramble) {
             this.els.btnCopyScramble.addEventListener('click', () => this.copyScramble());
@@ -809,11 +864,67 @@ const Game = {
         });
     },
 
+    async handleBluetoothClick() {
+        const st = SmartCube.getStatus();
+        if (st.connected) {
+            await SmartCube.disconnect();
+            this.showToast('Smart cube disconnected', 'neutral');
+            return;
+        }
+        if (!st.supported) {
+            this.showToast('Use Chrome/Edge on Desktop (or Bluefy on iPadOS) for Web Bluetooth', 'amber');
+            if (this.state.mode !== 'live') this.switchMode('live');
+            return;
+        }
+        try {
+            const requestMac = async (deviceName) => {
+                return window.prompt(
+                    `Enter Bluetooth MAC address for ${deviceName} (format AA:BB:CC:DD:EE:FF).\nLeave blank to cancel:`,
+                    ''
+                );
+            };
+            const connected = await SmartCube.connect(requestMac);
+            this.showToast(`Connected to ${connected.deviceName}`, 'emerald');
+            if (this.state.mode !== 'live') {
+                this.switchMode('live');
+            } else {
+                this.startNewPuzzle();
+            }
+        } catch (err) {
+            const msg = (err && err.message) ? err.message : 'Bluetooth connection cancelled';
+            if (!/cancelled|canceled/i.test(msg)) {
+                this.showToast(msg, 'amber');
+            }
+        }
+    },
+
+    syncBluetoothUI() {
+        const btn = this.els.btnBtConnect;
+        const lbl = this.els.btBtnLabel;
+        if (!btn) return;
+        const st = SmartCube.getStatus();
+        btn.classList.toggle('is-bt-connected', st.connected);
+        btn.classList.toggle('hdr-btn-icon', !st.connected);
+        if (lbl) {
+            if (st.connected) {
+                lbl.classList.remove('hidden');
+                lbl.textContent = st.batteryLevel !== null ? `${st.batteryLevel}%` : 'GAN';
+            } else {
+                lbl.classList.add('hidden');
+                lbl.textContent = '';
+            }
+        }
+        btn.title = st.connected
+            ? `Connected: ${st.deviceName}${st.batteryLevel !== null ? ` (${st.batteryLevel}%)` : ''} — Click to disconnect`
+            : 'Connect GAN Smart Cube (Web Bluetooth)';
+    },
+
     switchMode(newMode) {
         this.stopAllTimers();
         if (this.reflexCtrl) this.reflexCtrl.stop();
         if (this.scoutCtrl) this.scoutCtrl.stop();
         if (this.lookaheadCtrl) this.lookaheadCtrl.stop();
+        if (this.liveCtrl) this.liveCtrl.stop();
 
         this.state.dailyActive = false;
         this.state.mode = newMode;
@@ -826,6 +937,7 @@ const Game = {
         if (this.reflexCtrl) this.reflexCtrl.stop();
         if (this.scoutCtrl) this.scoutCtrl.stop();
         if (this.lookaheadCtrl) this.lookaheadCtrl.stop();
+        if (this.liveCtrl) this.liveCtrl.stop();
 
         this.state.dailyActive = true;
         this.state.dailyFormat = format;
@@ -854,7 +966,8 @@ const Game = {
             blind15: '15s Blind',
             colorOrder: st.colorSubMode === 'reflex' ? 'Reflex' : 'Relative',
             scout: 'CN Scout',
-            lookahead: 'Cross + 1'
+            lookahead: 'Cross + 1',
+            live: 'Live Cube'
         };
         const levelShort = {
             '2-3': 'Lv 1',
@@ -870,7 +983,8 @@ const Game = {
                 ? 'Rapid 10-round WCA color-scheme speed drill.'
                 : 'Side centers are hidden — build the 4 cross edges in pure relative color order.',
             scout: 'Scan a 20-move full-cube scramble and identify the shortest cross color.',
-            lookahead: 'Track the highlighted F2L corner through the cross solution and predict its landing slot.'
+            lookahead: 'Track the highlighted F2L corner through the cross solution and predict its landing slot.',
+            live: 'Connect your GAN smart cube via Web Bluetooth for guided scrambles, live 3D mirroring, and auto-timed cross solves.'
         };
 
         if (st.dailyActive) {
@@ -1031,6 +1145,16 @@ const Game = {
                     <span>Cross + 1 F2L Corner Lookahead</span>
                 </div>
             `;
+            return;
+        }
+
+        if (st.mode === 'live') {
+            el.innerHTML = `
+                <div class="row-gap" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                    ${Icons.bluetooth(14)}
+                    <span>GAN Smart Cube · Live Physical Cross</span>
+                </div>
+            `;
         }
     },
 
@@ -1038,13 +1162,13 @@ const Game = {
         const st = this.state;
         const isMoveMode = this.isMoveEntryMode();
         const isReflex = st.mode === 'colorOrder' && st.colorSubMode === 'reflex';
-        const isCustomPanel = st.mode === 'scout' || st.mode === 'lookahead';
+        const isCustomPanel = st.mode === 'scout' || st.mode === 'lookahead' || st.mode === 'live';
 
         this.els.moveStripRow.classList.toggle('hidden', !isMoveMode);
         this.els.keypadWrapper.classList.toggle('hidden', !isMoveMode || st.padCollapsed);
         this.els.bottomThumbBar.classList.toggle('hidden', !isMoveMode);
 
-        const showFrontBar = st.mode === 'plan' || st.mode === 'blind15' || st.mode === 'lookahead';
+        const showFrontBar = st.mode === 'plan' || st.mode === 'blind15' || st.mode === 'lookahead' || st.mode === 'live';
         this.els.frontColorBar.classList.toggle('hidden', !showFrontBar);
 
         this.els.customModePanel.classList.toggle('hidden', !isCustomPanel);
@@ -1129,6 +1253,7 @@ const Game = {
         if (this.reflexCtrl) this.reflexCtrl.stop();
         if (this.scoutCtrl) this.scoutCtrl.stop();
         if (this.lookaheadCtrl) this.lookaheadCtrl.stop();
+        if (this.liveCtrl) this.liveCtrl.stop();
 
         const st = this.state;
 
@@ -1149,6 +1274,14 @@ const Game = {
             const crossColor = this.chooseCrossColor();
             const cappedDepth = Math.max(2, Math.min(5, this.chooseDepth()));
             this.lookaheadCtrl.start({ crossColor, depth: cappedDepth, yRot: st.yRot });
+            return;
+        }
+
+        if (st.mode === 'live') {
+            this.syncDockVisibility();
+            const crossColor = this.chooseCrossColor();
+            const depth = this.chooseDepth();
+            this.liveCtrl.start({ crossColor, depth, difficulty: st.difficulty, yRot: st.yRot });
             return;
         }
 
