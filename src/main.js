@@ -56,6 +56,7 @@ const Game = {
         swipeToTurn: false,
         soundOn: true,
         padCollapsed: false,
+        showScramble: true,
 
         scrambleMoves: [],
         initialCrossState: 0,
@@ -161,6 +162,7 @@ const Game = {
                 this.els.badgePar.textContent = 'CN SCOUT';
                 this.els.badgeExtraSep.classList.add('hidden');
                 this.els.badgeExtraText.classList.add('hidden');
+                this.updateScrambleBar();
             },
             onBonusSolve: (bonusPuzzle) => {
                 this.scoutCtrl.stop();
@@ -202,6 +204,7 @@ const Game = {
                 this.els.timerDisplay.className = 'timer-value';
                 this.els.timerDisplay.textContent = 'LOOK';
                 this.els.phaseLabel.textContent = 'CROSS+1';
+                this.updateScrambleBar();
             },
             onSelectSlotPreview: (predCanonPos, actualCanonPos) => {
                 Cube3D.setSlotMarkers(predCanonPos, actualCanonPos);
@@ -297,6 +300,11 @@ const Game = {
             frontColorBar: $('front-color-bar'),
             frontActiveLabel: $('front-active-label'),
             frontColorButtons: $('front-color-buttons'),
+            scrambleBar: $('scramble-bar'),
+            scrambleOrient: $('scramble-orient'),
+            scrambleSeq: $('scramble-seq'),
+            btnCopyScramble: $('btn-copy-scramble'),
+            btnToggleScramble: $('btn-toggle-scramble'),
             btnTogglePad: $('btn-toggle-pad'),
             iconPadChevron: $('icon-pad-chevron'),
             keypadWrapper: $('keypad-wrapper'),
@@ -488,9 +496,90 @@ const Game = {
         } else {
             this.updateHUD();
         }
+        this.updateScrambleBar();
 
         const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
         this.showToast(`Front set to ${frontName}`, 'neutral');
+    },
+
+    getViewScrambleText() {
+        const moves = this.state.scrambleMoves || [];
+        if (moves.length === 0) return '—';
+        return moves
+            .map((canonId) => MOVES[canonicalMoveToView(canonId, this.state.yRot)].name)
+            .join(' ');
+    },
+
+    updateScrambleBar() {
+        if (!this.els.scrambleBar) return;
+        const st = this.state;
+        const isReflex = st.mode === 'colorOrder' && st.colorSubMode === 'reflex';
+        this.els.scrambleBar.classList.toggle('hidden', isReflex);
+        if (isReflex) return;
+
+        const bottomColor = st.activeCrossColor || 'white';
+        const frontColor = this.getViewFaceColor('F');
+        const bottomName = COLOR_DISPLAY_NAME[bottomColor];
+        const frontName = COLOR_DISPLAY_NAME[frontColor];
+        const isBlindMasked = st.mode === 'blind15' && st.phase === 'blind-entry';
+
+        if (this.els.scrambleOrient) {
+            this.els.scrambleOrient.title = `Hold real solved cube with ${bottomName} on Bottom (D) and ${frontName} in Front (F)`;
+            this.els.scrambleOrient.innerHTML = `
+                <span>D</span><span class="color-pip" style="width:7px;height:7px;background:${COLOR_CSS[bottomColor]};"></span>
+                <span>F</span><span class="color-pip" style="width:7px;height:7px;background:${COLOR_CSS[frontColor]};"></span>
+            `;
+        }
+
+        if (this.els.scrambleSeq) {
+            if (isBlindMasked) {
+                this.els.scrambleSeq.textContent = 'Hidden (blind entry)';
+                this.els.scrambleSeq.classList.add('is-masked');
+            } else if (!st.showScramble) {
+                this.els.scrambleSeq.textContent = 'Hidden';
+                this.els.scrambleSeq.classList.add('is-masked');
+            } else {
+                this.els.scrambleSeq.textContent = this.getViewScrambleText();
+                this.els.scrambleSeq.classList.remove('is-masked');
+            }
+        }
+
+        if (this.els.btnToggleScramble) {
+            this.els.btnToggleScramble.innerHTML = st.showScramble ? Icons.eye(13) : Icons.eyeOff(13);
+            this.els.btnToggleScramble.title = st.showScramble ? 'Hide scramble' : 'Show scramble';
+        }
+    },
+
+    copyScramble() {
+        const st = this.state;
+        if (st.mode === 'blind15' && st.phase === 'blind-entry') {
+            this.showToast('Scramble locked during blind entry', 'amber');
+            return;
+        }
+        const seq = this.getViewScrambleText();
+        const bottomName = COLOR_DISPLAY_NAME[st.activeCrossColor || 'white'];
+        const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
+        const fullText = `${seq} (${bottomName} D, ${frontName} F)`;
+
+        const markCopied = () => {
+            if (this.els.btnCopyScramble) {
+                this.els.btnCopyScramble.classList.add('is-copied');
+                this.els.btnCopyScramble.innerHTML = Icons.check(13);
+                setTimeout(() => {
+                    if (this.els.btnCopyScramble) {
+                        this.els.btnCopyScramble.classList.remove('is-copied');
+                        this.els.btnCopyScramble.innerHTML = Icons.copy(13);
+                    }
+                }, 1300);
+            }
+            this.showToast(`Copied scramble (${bottomName} D, ${frontName} F)`, 'emerald');
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(fullText).then(markCopied).catch(markCopied);
+        } else {
+            markCopied();
+        }
     },
 
     updateMovePadColors() {
@@ -602,6 +691,17 @@ const Game = {
             SoundFX.enabled = this.state.soundOn;
             this.syncSettingsUI();
         });
+
+        // Scramble Copy & Hide/Show toggles
+        if (this.els.btnCopyScramble) {
+            this.els.btnCopyScramble.addEventListener('click', () => this.copyScramble());
+        }
+        if (this.els.btnToggleScramble) {
+            this.els.btnToggleScramble.addEventListener('click', () => {
+                this.state.showScramble = !this.state.showScramble;
+                this.updateScrambleBar();
+            });
+        }
 
         // Mobile keypad collapse
         this.els.btnTogglePad.addEventListener('click', () => {
@@ -958,6 +1058,7 @@ const Game = {
         if (this.els.retryBtnLabel) {
             this.els.retryBtnLabel.textContent = st.mode === 'blind15' ? 'Restart' : 'Clear';
         }
+        this.updateScrambleBar();
     },
 
     chooseCrossColor(rng) {
@@ -1266,6 +1367,7 @@ const Game = {
 
         this.renderModeActionBar();
         this.updateHUD();
+        this.updateScrambleBar();
     },
 
     // =========================================================================
@@ -1373,6 +1475,7 @@ const Game = {
         this.els.centerBanner.classList.remove('hidden');
         this.renderModeActionBar();
         this.updateHUD();
+        this.updateScrambleBar();
 
         const moves = [...st.planMoves];
         let idx = 0;
