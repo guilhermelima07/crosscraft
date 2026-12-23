@@ -6,13 +6,13 @@ import {
     ALL_CROSS_COLORS,
     COLOR_CSS,
     COLOR_DISPLAY_NAME,
-    COLOR_KEY_THEME,
     CROSS_SCHEMES,
     SIDE_CYCLE,
     getOrientationColors
 } from '../constants.js';
 import { SoundFX } from '../audio.js';
 import { SkillStore } from '../storage.js';
+import { Icons } from '../icons.js';
 
 const ASK_TARGETS = [
     { key: 'R', label: 'Right (R)' },
@@ -74,8 +74,6 @@ export class ColorReflexController {
         const orient = getOrientationColors(bottom, front);
         const ask = ASK_TARGETS[Math.floor(Math.random() * ASK_TARGETS.length)];
         const answer = orient[ask.key];
-
-        // 4 choices: the 4 side colors around this bottom color (shuffled)
         const choices = [...sideColors].sort(() => Math.random() - 0.5);
 
         this.currentQuestion = { bottom, front, ask, answer, choices };
@@ -87,52 +85,49 @@ export class ColorReflexController {
     renderQuestion() {
         const q = this.currentQuestion;
         const pct = Math.round((this.roundIdx / this.totalRounds) * 100);
-        const bottomTheme = COLOR_KEY_THEME[q.bottom] || COLOR_KEY_THEME.white;
-        const frontTheme = COLOR_KEY_THEME[q.front] || COLOR_KEY_THEME.white;
 
-        const choiceButtonsHtml = q.choices.map((c) => {
-            const theme = COLOR_KEY_THEME[c] || COLOR_KEY_THEME.white;
-            return `
-                <button type="button" data-reflex-choice="${c}"
-                    class="move-btn py-3.5 px-3 rounded-2xl flex items-center justify-center gap-2.5 text-sm font-extrabold transition-all"
-                    style="border-color: ${theme.border}">
-                    <span class="w-4 h-4 rounded-full border border-slate-950/60 shrink-0" style="background-color:${COLOR_CSS[c]}"></span>
-                    <span style="color:${theme.text}">${COLOR_DISPLAY_NAME[c]}</span>
-                </button>
-            `;
-        }).join('');
+        const choiceButtonsHtml = q.choices.map((c) => `
+            <button type="button" data-reflex-choice="${c}" class="reflex-choice-btn">
+                <span class="color-pip" style="width:12px;height:12px;background:${COLOR_CSS[c]};"></span>
+                <span>${COLOR_DISPLAY_NAME[c]}</span>
+            </button>
+        `).join('');
 
         this.overlayEl.innerHTML = `
-            <div class="w-full max-w-sm mx-auto bg-studio-900/95 border border-slate-700/80 rounded-3xl p-4 sm:p-5 shadow-2xl backdrop-blur-xl flex flex-col gap-3.5">
-                <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-amber-300 uppercase tracking-wider">⚡ Color Reflex</span>
-                    <span class="font-mono font-bold text-slate-300">Round ${this.roundIdx + 1}/${this.totalRounds} · ${this.correctCount}✓</span>
+            <div class="reflex-card">
+                <div class="row-between">
+                    <span class="row-gap" style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-secondary);">
+                        ${Icons.bolt(14)} Color Reflex
+                    </span>
+                    <span class="mono text-sec" style="font-size:12px;font-weight:600;">
+                        ${this.roundIdx + 1}/${this.totalRounds} · ${this.correctCount} correct
+                    </span>
                 </div>
 
-                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-200" style="width:${pct}%"></div>
+                <div class="reflex-progress-track">
+                    <div class="reflex-progress-fill" style="width:${pct}%"></div>
                 </div>
 
-                <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 flex flex-col items-center gap-2.5 text-center">
-                    <div class="flex items-center justify-center gap-2 flex-wrap">
-                        <span class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold flex items-center gap-1.5">
-                            <span class="text-slate-400">Bottom:</span>
-                            <span class="w-3 h-3 rounded-full border border-slate-950/60" style="background-color:${COLOR_CSS[q.bottom]}"></span>
-                            <span style="color:${bottomTheme.text}">${COLOR_DISPLAY_NAME[q.bottom]}</span>
+                <div class="reflex-prompt-box">
+                    <div class="row-gap" style="flex-wrap:wrap;justify-content:center;">
+                        <span class="telemetry-pill" style="height:28px;">
+                            <span class="text-muted">BOTTOM</span>
+                            <span class="color-pip" style="background:${COLOR_CSS[q.bottom]};"></span>
+                            <span>${COLOR_DISPLAY_NAME[q.bottom]}</span>
                         </span>
-                        <span class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold flex items-center gap-1.5">
-                            <span class="text-slate-400">Front:</span>
-                            <span class="w-3 h-3 rounded-full border border-slate-950/60" style="background-color:${COLOR_CSS[q.front]}"></span>
-                            <span style="color:${frontTheme.text}">${COLOR_DISPLAY_NAME[q.front]}</span>
+                        <span class="telemetry-pill" style="height:28px;">
+                            <span class="text-muted">FRONT</span>
+                            <span class="color-pip" style="background:${COLOR_CSS[q.front]};"></span>
+                            <span>${COLOR_DISPLAY_NAME[q.front]}</span>
                         </span>
                     </div>
-                    <div class="text-base sm:text-lg font-extrabold text-white mt-0.5">
-                        What color is on <span class="text-cyan-300">${q.ask.label}</span>?
+                    <div style="font-size:17px;font-weight:700;letter-spacing:-0.02em;color:var(--text-primary);">
+                        What is on <span style="text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,0.35);">${q.ask.label}</span>?
                     </div>
-                    <div id="reflex-feedback-line" class="text-[11px] font-mono text-slate-400 h-4">Tap the answer as fast as you can!</div>
+                    <div id="reflex-feedback-line" class="mono text-muted" style="font-size:11px;min-height:16px;">Select the matching side color</div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="reflex-choices">
                     ${choiceButtonsHtml}
                 </div>
             </div>
@@ -157,29 +152,26 @@ export class ColorReflexController {
         const feedbackEl = this.overlayEl.querySelector('#reflex-feedback-line');
         if (feedbackEl) {
             feedbackEl.textContent = isCorrect
-                ? `✓ Correct! (${elapsedMs} ms)`
-                : `✗ It's ${COLOR_DISPLAY_NAME[this.currentQuestion.answer]} (${elapsedMs} ms)`;
-            feedbackEl.className = isCorrect
-                ? 'text-xs font-mono font-bold text-emerald-400 h-4'
-                : 'text-xs font-mono font-bold text-rose-400 h-4';
+                ? `Correct · ${elapsedMs} ms`
+                : `Answer: ${COLOR_DISPLAY_NAME[this.currentQuestion.answer]} · ${elapsedMs} ms`;
+            feedbackEl.className = isCorrect ? 'mono text-emerald' : 'mono text-rose';
+            feedbackEl.style.fontSize = '11px';
+            feedbackEl.style.fontWeight = '700';
         }
 
-        // Highlight right/wrong buttons briefly
         this.overlayEl.querySelectorAll('[data-reflex-choice]').forEach((btn) => {
             const c = btn.dataset.reflexChoice;
             if (c === this.currentQuestion.answer) {
-                btn.style.background = 'linear-gradient(180deg, #065f46 0%, #064e3b 100%)';
-                btn.style.borderColor = '#34d399';
+                btn.classList.add('is-correct');
             } else if (btn === clickedBtn && !isCorrect) {
-                btn.style.background = 'linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)';
-                btn.style.borderColor = '#f87171';
+                btn.classList.add('is-wrong');
             }
         });
 
         this.roundIdx++;
         setTimeout(() => {
             if (this.active) this.nextQuestion();
-        }, isCorrect ? 360 : 820);
+        }, isCorrect ? 340 : 800);
     }
 
     renderSummary() {
@@ -197,36 +189,34 @@ export class ColorReflexController {
         SoundFX.playSolved(acc === 100);
 
         const badgeText = acc === 100 && avgMs < 1300
-            ? '🏆 INSTANT COLOR FLUENCY!'
-            : (acc >= 80 ? '⚡ SHARP REFLEXES!' : '🎯 KEEP DRILLING!');
+            ? 'INSTANT FLUENCY'
+            : (acc >= 80 ? 'SHARP REFLEX' : 'SESSION SAVED');
 
         this.overlayEl.innerHTML = `
-            <div class="w-full max-w-sm mx-auto bg-studio-900/95 border border-slate-700/80 rounded-3xl p-5 shadow-2xl backdrop-blur-xl flex flex-col gap-4 text-center">
-                <div class="flex flex-col items-center gap-1">
-                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                        ${badgeText}
-                    </span>
-                    <h3 class="text-lg font-extrabold text-white mt-1">Color Reflex Complete!</h3>
-                    <p class="text-xs text-slate-400">Your WCA color-scheme reaction stats are saved.</p>
+            <div class="reflex-card" style="text-align:center;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                    <span class="status-badge ${acc >= 80 ? 'emerald' : 'neutral'}">${badgeText}</span>
+                    <h3 class="modal-title" style="font-size:18px;margin-top:2px;">Color Reflex Complete</h3>
+                    <p class="modal-subtitle" style="margin:0;">Reaction speed &amp; accuracy logged to Skill Profile.</p>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Score</div>
-                        <div class="font-mono text-lg font-extrabold text-cyan-300">${this.correctCount}/${this.totalRounds}</div>
+                <div class="metric-grid-3">
+                    <div class="metric-box">
+                        <div class="metric-label">Score</div>
+                        <div class="metric-val">${this.correctCount}/${this.totalRounds}</div>
                     </div>
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Accuracy</div>
-                        <div class="font-mono text-lg font-extrabold text-emerald-400">${acc}%</div>
+                    <div class="metric-box">
+                        <div class="metric-label">Accuracy</div>
+                        <div class="metric-val text-emerald">${acc}%</div>
                     </div>
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Avg Speed</div>
-                        <div class="font-mono text-lg font-extrabold text-amber-300">${avgMs}ms</div>
+                    <div class="metric-box">
+                        <div class="metric-label">Avg Speed</div>
+                        <div class="metric-val text-amber">${avgMs}ms</div>
                     </div>
                 </div>
 
-                <button id="btn-reflex-again" class="action-btn-primary w-full py-2.5 rounded-xl text-sm font-bold text-white">
-                    ⚡ Play 10 More Rounds
+                <button id="btn-reflex-again" type="button" class="btn-primary" style="width:100%;height:40px;">
+                    ${Icons.bolt(14)} Run 10 More Rounds
                 </button>
             </div>
         `;

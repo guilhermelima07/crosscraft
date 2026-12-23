@@ -1,20 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="CrossCraft 3D — Precision 3D CFOP Cross Trainer for mental visualization, 15s WCA blind inspection, relative cross color order, CN scouting, and Cross + 1 lookahead.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CrossCraft 3D">
-    <meta name="theme-color" content="#060911">
+    <meta name="theme-color" content="#070709">
     <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060911'/%3E%3Crect x='23' y='7' width='18' height='18' rx='4' fill='%2338bdf8'/%3E%3Crect x='23' y='23' width='18' height='18' rx='4' fill='%23f8fafc'/%3E%3Crect x='23' y='39' width='18' height='18' rx='4' fill='%2334d399'/%3E%3Crect x='7' y='23' width='18' height='18' rx='4' fill='%23fb923c'/%3E%3Crect x='39' y='23' width='18' height='18' rx='4' fill='%23f87171'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090c'/%3E%3Crect x='23' y='7' width='18' height='18' rx='4' fill='%23f4f4f6'/%3E%3Crect x='23' y='23' width='18' height='18' rx='4' fill='%23f4f4f6'/%3E%3Crect x='23' y='39' width='18' height='18' rx='4' fill='%2316a34a'/%3E%3Crect x='7' y='23' width='18' height='18' rx='4' fill='%23f97316'/%3E%3Crect x='39' y='23' width='18' height='18' rx='4' fill='%232563eb'/%3E%3C/svg%3E">
     <title>CrossCraft 3D — CFOP Cross Trainer</title>
 
-    <!-- Tailwind CSS for responsive mobile-first layout -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Three.js r128 for interactive 3D speedcube rendering -->
+    <!-- Three.js r128 for flagship 3D speedcube rendering -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <!-- Tone.js for synthesized tactile speedcube audio -->
@@ -23,503 +21,493 @@
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        studio: {
-                            950: '#060911',
-                            900: '#0c1220',
-                            800: '#141d31',
-                            700: '#1e2b45',
-                        }
-                    }
-                }
-            }
-        };
-    </script>
     <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+<body class="app-shell">
 
-    <!-- ==================== ULTRA-SLIM APP TOP BAR ==================== -->
-    <header class="w-full shrink-0 z-30 safe-top px-3 sm:px-5 pb-2 bg-studio-950/75 backdrop-blur-md border-b border-slate-800/70">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
-            <!-- Left: Compact Brand + Mode & Level Selector Pill -->
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 via-cyan-400 to-emerald-400 p-[1.5px] shadow-md shadow-blue-500/20">
-                    <div class="w-full h-full bg-studio-950 rounded-[10px] flex items-center justify-center">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                            <rect x="9" y="2" width="6" height="6" rx="1.5" fill="#38bdf8"/>
-                            <rect x="9" y="9" width="6" height="6" rx="1.5" fill="#ffffff"/>
-                            <rect x="9" y="16" width="6" height="6" rx="1.5" fill="#34d399"/>
-                            <rect x="2" y="9" width="6" height="6" rx="1.5" fill="#fb923c"/>
-                            <rect x="16" y="9" width="6" height="6" rx="1.5" fill="#f87171"/>
-                        </svg>
-                    </div>
+    <!-- ==================== MINIMAL STUDIO TOP BAR ==================== -->
+    <header class="studio-header">
+        <div class="header-inner">
+            <!-- Left: Monogram + Brand (tablet/desktop) or Compact Mode Trigger (portrait phone) -->
+            <div class="brand-cluster">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <rect x="9" y="2" width="6" height="6" rx="1.5" fill="#f4f4f6"/>
+                        <rect x="9" y="9" width="6" height="6" rx="1.5" fill="#f4f4f6"/>
+                        <rect x="9" y="16" width="6" height="6" rx="1.5" fill="#16a34a"/>
+                        <rect x="2" y="9" width="6" height="6" rx="1.5" fill="#f97316"/>
+                        <rect x="16" y="9" width="6" height="6" rx="1.5" fill="#2563eb"/>
+                    </svg>
                 </div>
 
-                <button id="btn-open-sheet-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-white transition-colors truncate">
-                    <span id="header-mode-pill" class="truncate">🧠 Plan · Lv 1</span>
-                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                <h1 class="brand-title" style="margin:0;">
+                    CrossCraft <span class="brand-version">3D</span>
+                </h1>
+
+                <button id="btn-open-sheet-pill" type="button" class="mode-pill-btn">
+                    <span id="header-mode-pill">Plan · Lv 1</span>
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
                     </svg>
                 </button>
             </div>
 
-            <!-- Center: Desktop 5-Mode Tabs -->
-            <nav class="hidden lg:flex items-center bg-slate-900/80 p-1 rounded-xl border border-slate-800 gap-1" aria-label="Training Modes">
-                <button data-mode="plan" class="desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">🧠 Plan</button>
-                <button data-mode="blind15" class="desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">⏱️ 15s Blind</button>
-                <button data-mode="colorOrder" class="desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">🎨 Relative</button>
-                <button data-mode="scout" class="desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">🌈 CN Scout</button>
-                <button data-mode="lookahead" class="desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">👀 Cross+1</button>
+            <!-- Center: Crisp Segmented Mode Rail (Tablet Landscape & Desktop >= 760px) -->
+            <nav class="mode-rail" aria-label="Training Modes">
+                <button type="button" data-mode="plan" class="desktop-mode-tab mode-rail-tab">Plan</button>
+                <button type="button" data-mode="blind15" class="desktop-mode-tab mode-rail-tab">15s Blind</button>
+                <button type="button" data-mode="colorOrder" class="desktop-mode-tab mode-rail-tab">Relative</button>
+                <button type="button" data-mode="scout" class="desktop-mode-tab mode-rail-tab">CN Scout</button>
+                <button type="button" data-mode="lookahead" class="desktop-mode-tab mode-rail-tab">Cross + 1</button>
             </nav>
 
-            <!-- Right: Daily Ranked Run, Skill Profile, Streak, Help & Settings -->
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-daily-run" title="Daily 5-Puzzle Ranked Run" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-xs font-extrabold flex items-center gap-1 transition-colors">
-                    <span>📅</span>
-                    <span id="daily-btn-label" class="hidden sm:inline">Daily</span>
+            <!-- Right: Quiet Monochrome Utility Controls -->
+            <div class="header-actions">
+                <button id="btn-daily-run" type="button" title="Daily 5-Puzzle Ranked Run" class="hdr-btn">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+                    </svg>
+                    <span id="daily-btn-label">Daily</span>
                 </button>
 
-                <button id="btn-profile" title="CFOP Cross Skill Profile" class="w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-emerald-300 text-xs font-bold flex items-center justify-center transition-colors">
-                    📊
+                <button id="btn-profile" type="button" title="CFOP Cross Skill Profile" class="hdr-btn hdr-btn-icon" aria-label="Skill Profile">
+                    <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>
+                    </svg>
                 </button>
 
-                <div title="Current Streak" class="hidden xs:flex sm:flex px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-mono font-bold text-amber-400">
-                    <span id="stat-streak">0🔥</span>
+                <div title="Optimal Streak" class="streak-chip">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                    </svg>
+                    <span id="stat-streak">0</span>
                 </div>
 
-                <button id="btn-help" title="How to Play" class="w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-cyan-300 text-xs font-extrabold flex items-center justify-center transition-colors">
-                    ?
+                <button id="btn-help" type="button" title="Training Guide" class="hdr-btn hdr-btn-icon" aria-label="Training Guide">
+                    <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+                    </svg>
                 </button>
 
-                <button id="btn-open-sheet" title="Game Modes & Settings" class="w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center justify-center transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                        <circle cx="12" cy="12" r="3"/>
+                <button id="btn-open-sheet" type="button" title="Modes & Settings" class="hdr-btn hdr-btn-icon" aria-label="Settings">
+                    <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
                     </svg>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- ==================== MAIN ZERO-SCROLL ARENA ==================== -->
-    <main class="flex-1 min-h-0 w-full max-w-7xl mx-auto flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 lg:p-5 overflow-hidden">
+    <!-- ==================== SPLIT STUDIO ARENA ==================== -->
+    <main class="studio-main">
 
-        <!-- 3D CUBE STAGE -->
-        <section id="viewport-container" class="relative flex-1 min-h-[210px] w-full lg:col-span-7 lg:h-full lg:rounded-3xl lg:border lg:border-slate-700/60 lg:bg-gradient-to-b lg:from-slate-900/70 lg:to-studio-950 overflow-hidden">
+        <!-- LEFT / TOP: UNOBSTRUCTED 3D SPEEDCUBE STAGE -->
+        <section id="viewport-container" class="stage-pane">
             <canvas id="cube-canvas"></canvas>
 
-            <!-- WCA 15s Inspection Progress Bar (Top Edge) -->
-            <div id="wca-progress-wrap" class="hidden absolute top-0 left-0 right-0 h-1.5 bg-slate-900/80 z-20">
-                <div id="wca-progress-bar" class="h-full bg-emerald-400 transition-colors duration-200" style="width:100%"></div>
+            <!-- WCA 15s Inspection Progress Bar -->
+            <div id="wca-progress-wrap" class="wca-progress-wrap hidden">
+                <div id="wca-progress-bar" class="wca-progress-bar"></div>
             </div>
 
             <!-- Confetti Celebration Layer -->
-            <div id="confetti-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
+            <div id="confetti-layer" class="confetti-layer"></div>
 
             <!-- Color Reflex Flash Quiz Overlay -->
-            <div id="reflex-overlay" class="hidden absolute inset-0 z-25 bg-studio-950/90 backdrop-blur-md p-4 flex items-center justify-center overflow-y-auto"></div>
+            <div id="reflex-overlay" class="reflex-overlay hidden"></div>
 
-            <!-- TOP-LEFT MINIMAL HUD: Goal Pill -->
-            <div class="absolute top-3 left-3 pointer-events-none z-10 flex flex-col gap-1.5">
-                <div id="goal-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/70 backdrop-blur-md shadow-md">
-                    <span id="cross-color-swatch" class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0"></span>
-                    <span id="badge-par" class="font-mono text-[11px] sm:text-xs font-bold text-cyan-300">Par 3</span>
-                    <span id="badge-extra-sep" class="hidden text-slate-600 text-[10px]">•</span>
-                    <span id="badge-extra-text" class="hidden font-mono text-[11px] sm:text-xs font-bold text-emerald-300">Left 3</span>
-                </div>
-                <div id="hover-preview-pill" class="hidden w-fit px-2.5 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400/50 text-cyan-200 text-[11px] font-semibold backdrop-blur-md">
-                    Front · F
-                </div>
-            </div>
-
-            <!-- TOP-RIGHT MINIMAL HUD: Crisp Floating Timer -->
-            <div class="absolute top-3 right-3 pointer-events-none z-10 text-right">
-                <div id="timer-display" class="font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none">0.00s</div>
-                <div class="flex items-center justify-end gap-1.5 mt-0.5">
-                    <span id="phase-label" class="text-[9px] uppercase tracking-wider font-extrabold text-amber-400">PLAN</span>
-                    <span id="htm-wrap" class="text-[11px] font-mono text-slate-300"><strong id="htm-count" class="text-cyan-400">0</strong>m</span>
-                </div>
-            </div>
-
-            <!-- CENTER STATUS BANNER (WCA Warning / Blindfold / Replay / Missed) -->
-            <div id="center-banner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none z-10 max-w-[92%]">
-                <div id="center-banner-inner" class="px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-amber-400/60 text-amber-300 font-bold text-[11px] sm:text-xs backdrop-blur-md shadow-xl text-center whitespace-nowrap">
-                    🙈 BLIND ENTRY
-                </div>
-            </div>
-
-            <!-- RELATIVE CROSS D-ALIGN PILL -->
-            <div id="alignment-hint" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 pointer-events-none z-10">
-                <div class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/80 text-amber-200 text-[11px] font-bold backdrop-blur-md animate-pulse whitespace-nowrap">
-                    ✨ Relative Cross! 1 D-turn to align centers
-                </div>
-            </div>
-
-            <!-- BOTTOM-LEFT: COMPACT TAP-TO-PEEK BOTTOM (D) X-RAY -->
-            <button id="btn-xray-peek" title="Bottom (D) Cross X-Ray — Hold to peek underneath!" class="absolute bottom-2.5 left-3 z-10 p-1.5 rounded-2xl bg-slate-950/75 hover:bg-slate-900/90 border border-slate-700/75 backdrop-blur-md shadow-lg flex flex-col items-center gap-1 active:scale-95 transition-transform">
-                <div id="xray-grid" class="grid grid-cols-3 gap-[3px] w-[52px] h-[52px]"></div>
-                <span id="xray-progress" class="text-[9px] font-mono font-bold text-slate-300 leading-none">D · 0/4</span>
-            </button>
-
-            <!-- BOTTOM-CENTER: Subtle Gesture Whisper (sm+ screens to keep iPhone stage clutter-free) -->
-            <div id="gesture-whisper" class="hidden sm:block absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none z-10 transition-opacity duration-500">
-                <div id="gesture-whisper-text" class="px-2.5 py-1 rounded-full bg-slate-950/60 border border-slate-800/80 text-[10px] font-medium text-slate-400 backdrop-blur-sm whitespace-nowrap">
-                    👆 Drag to inspect · Pinch to zoom
-                </div>
-            </div>
-
-            <!-- BOTTOM-RIGHT: Zoom, Peek & Reset Camera Controls -->
-            <div class="absolute bottom-2.5 right-3 z-10 flex flex-col items-end gap-1.5">
-                <div class="flex items-center rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md shadow-lg overflow-hidden">
-                    <button id="btn-zoom-out" title="Zoom Out (-)" class="w-8 h-7 hover:bg-slate-800 text-slate-200 text-sm font-bold flex items-center justify-center active:scale-90 transition-transform">−</button>
-                    <div class="w-[1px] h-3.5 bg-slate-700/80"></div>
-                    <button id="btn-zoom-in" title="Zoom In (+)" class="w-8 h-7 hover:bg-slate-800 text-slate-200 text-sm font-bold flex items-center justify-center active:scale-90 transition-transform">+</button>
+            <!-- Whisper-Quiet Top Telemetry -->
+            <div class="stage-hud-top">
+                <div>
+                    <div id="goal-pill" class="telemetry-pill">
+                        <span id="cross-color-swatch" class="color-pip" style="background:#f4f4f6;"></span>
+                        <span id="badge-par">PAR 3</span>
+                        <span id="badge-extra-sep" class="telemetry-sep hidden">·</span>
+                        <span id="badge-extra-text" class="telemetry-accent hidden">LEFT 3</span>
+                    </div>
+                    <div id="hover-preview-pill" class="hover-pill hidden">F</div>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                    <button id="btn-peek-bottom" title="Hold to peek underneath (Spacebar)" class="px-2.5 py-1.5 rounded-full bg-slate-950/80 hover:bg-slate-800 border border-slate-700/80 text-slate-100 text-[11px] font-bold backdrop-blur-md active:scale-95 transition-transform shadow-lg flex items-center gap-1">
-                        <span>👁️</span>
-                        <span>Peek D</span>
-                    </button>
-                    <button id="btn-reset-cam" title="Reset Camera Angle & Zoom" class="w-8 h-8 rounded-full bg-slate-950/80 hover:bg-slate-800 border border-slate-700/80 text-slate-300 flex items-center justify-center backdrop-blur-md active:scale-95 transition-transform shadow-lg">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Engine Loading Overlay -->
-            <div id="loading-overlay" class="absolute inset-0 bg-studio-950/95 z-30 flex flex-col items-center justify-center gap-3">
-                <div class="w-9 h-9 border-4 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin"></div>
-                <p class="text-xs font-semibold text-slate-300">Loading Optimal CFOP Cross Engine...</p>
-            </div>
-        </section>
-
-        <!-- THUMB CONTROL DOCK -->
-        <section class="shrink-0 lg:col-span-5 lg:h-full flex flex-col justify-between glass-dock lg:rounded-3xl px-3 pt-2.5 safe-bottom lg:p-4 gap-2">
-
-            <!-- Dynamic Mode Sub-Bar (Progressive 2/3/4 Edges + Hints, Color Order Switcher, Daily Banner) -->
-            <div id="mode-subbar" class="flex items-center justify-between gap-2 flex-wrap"></div>
-
-            <!-- Move Entry Strip (Plan & Submit, WCA 15s Blind, Hidden Centers) -->
-            <div id="move-strip-row" class="flex items-center justify-between gap-2">
-                <div class="flex-1 min-w-0 bg-slate-950/75 border border-slate-800/90 rounded-xl px-2.5 py-1.5 flex items-center gap-2 overflow-hidden">
-                    <div id="move-history-display" class="font-mono text-xs sm:text-sm text-cyan-300 whitespace-nowrap overflow-x-auto no-scrollbar flex-1 flex items-center gap-1">
-                        <span class="text-slate-500 font-sans text-[11px]">Pick front color, plan moves & Submit</span>
+                <div class="timer-block">
+                    <div id="timer-display" class="timer-value">0.00s</div>
+                    <div class="timer-meta">
+                        <span id="phase-label">PLAN</span>
+                        <span id="htm-wrap"><strong id="htm-count">0</strong>M</span>
                     </div>
                 </div>
+            </div>
 
-                <!-- Dynamic Mode Quick Action (Submit / Ready / Hint / Edit Plan) -->
-                <div id="mode-actions-bar" class="flex items-center gap-1.5 shrink-0"></div>
+            <!-- Center Status Banner -->
+            <div id="center-banner" class="center-banner hidden">
+                <div id="center-banner-inner" class="center-banner-inner">BLIND ENTRY</div>
+            </div>
 
-                <!-- Mobile keypad collapse button -->
-                <button id="btn-toggle-pad" title="Show/Hide Move Keys" class="lg:hidden w-8 h-8 shrink-0 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 flex items-center justify-center active:scale-95 transition-transform">
-                    <svg id="icon-pad-chevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            <!-- Relative Cross Alignment Hint -->
+            <div id="alignment-hint" class="alignment-pill hidden">
+                Relative cross aligned — finish with 1 D-turn
+            </div>
+
+            <!-- Bottom-Left: Minimal Bottom (D) X-Ray -->
+            <button id="btn-xray-peek" type="button" title="Bottom (D) Cross X-Ray — Hold to peek underneath" class="xray-btn">
+                <div id="xray-grid" class="xray-grid"></div>
+                <span id="xray-progress" class="xray-label">D · 0/4</span>
+            </button>
+
+            <!-- Bottom-Right: Unified Single Camera Pill -->
+            <div class="camera-bar">
+                <button id="btn-zoom-out" type="button" title="Zoom Out (-)" class="cam-btn" aria-label="Zoom out">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                </button>
+                <button id="btn-zoom-in" type="button" title="Zoom In (+)" class="cam-btn" aria-label="Zoom in">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                </button>
+                <span class="cam-divider"></span>
+                <button id="btn-peek-bottom" type="button" title="Hold to peek underneath (Spacebar)" class="cam-btn">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span>Peek D</span>
+                </button>
+                <span class="cam-divider"></span>
+                <button id="btn-reset-cam" type="button" title="Reset Camera Angle & Zoom" class="cam-btn" aria-label="Reset camera">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
                     </svg>
                 </button>
             </div>
 
-            <!-- Compact Front Color Orientation Bar -->
-            <div id="front-color-bar" class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-1.5">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Front:</span>
-                    <span id="front-active-label" class="text-xs font-extrabold text-white truncate">Green</span>
+            <!-- Engine Loading Overlay -->
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="spinner"></div>
+                <p class="mono text-sec" style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;margin:0;">Initializing Cross Solver</p>
+            </div>
+        </section>
+
+        <!-- RIGHT / BOTTOM: PRECISION INSTRUMENT CONSOLE (3 CALM ZONES) -->
+        <section class="console-pane">
+
+            <!-- ZONE A: Context Controls, Inline Front Selector & Sequence Readout -->
+            <div class="console-top">
+                <div id="mode-subbar" class="context-row"></div>
+
+                <div id="move-strip-row" class="plan-bar">
+                    <div id="move-history-display" class="plan-readout no-scrollbar">
+                        <span class="plan-placeholder">Enter cross plan</span>
+                    </div>
+
+                    <div id="mode-actions-bar" class="plan-actions"></div>
+
+                    <button id="btn-toggle-pad" type="button" title="Collapse/Expand Keypad" class="btn-ghost mobile-pad-toggle" style="width:32px;padding:0;">
+                        <svg id="icon-pad-chevron" class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s ease;">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
                 </div>
-                <div id="front-color-buttons" class="flex items-center gap-1.5 shrink-0"></div>
+
+                <!-- Compact Inline Front Orientation Strip -->
+                <div id="front-color-bar" class="front-row">
+                    <div class="front-meta">
+                        <span>Front</span>
+                        <strong id="front-active-label">Green</strong>
+                    </div>
+                    <div id="front-color-buttons" class="front-dots"></div>
+                </div>
             </div>
 
-            <!-- Collapsible Arrow-Free Color-Coded Face-Turn Keypad -->
-            <div id="keypad-wrapper" class="flex flex-col gap-1.5 transition-all">
-                <p id="desktop-mode-desc" class="hidden lg:block text-xs text-slate-400 leading-relaxed px-0.5"></p>
-                <div id="move-pad-headers" class="grid grid-cols-6 gap-1.5 text-center"></div>
-                <div id="move-pad" class="grid grid-cols-6 gap-1.5"></div>
+            <!-- ZONE B: Machined 6×3 Hardware Keypad OR Custom Drill Panel -->
+            <div id="keypad-wrapper" class="keypad-zone">
+                <p id="desktop-mode-desc" class="mode-caption"></p>
+                <div id="move-pad-headers" class="pad-headers"></div>
+                <div id="move-pad" class="pad-grid"></div>
             </div>
 
-            <!-- Custom Mode Interaction Panel (Best Cross Scout & Cross+1 Tracker) -->
-            <div id="custom-mode-panel" class="hidden flex-col gap-2"></div>
+            <div id="custom-mode-panel" class="custom-panel hidden"></div>
 
-            <!-- Bottom Thumb Bar: Undo · Clear · Best · Next -->
-            <div id="bottom-thumb-bar" class="grid grid-cols-4 gap-1.5 sm:gap-2 pt-0.5">
-                <button id="btn-undo" class="move-btn py-2.5 rounded-xl text-xs font-bold text-slate-200 flex items-center justify-center gap-1">
-                    <span>↩️</span><span class="hidden sm:inline">Undo</span>
+            <!-- ZONE C: Quiet Utility Footer -->
+            <div id="bottom-thumb-bar" class="footer-bar">
+                <button id="btn-undo" type="button" class="util-btn" aria-label="Undo last move">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                    </svg>
+                    <span class="util-label-hide-xs">Undo</span>
                 </button>
-                <button id="btn-reset-solve" class="move-btn py-2.5 rounded-xl text-xs font-bold text-slate-200 flex items-center justify-center gap-1">
-                    <span>🔄</span><span id="retry-btn-label" class="hidden sm:inline">Clear</span>
+                <button id="btn-reset-solve" type="button" class="util-btn" aria-label="Clear or restart puzzle">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                    </svg>
+                    <span id="retry-btn-label" class="util-label-hide-xs">Clear</span>
                 </button>
-                <button id="btn-watch-best-bar" class="move-btn py-2.5 rounded-xl text-xs font-bold text-emerald-300 flex items-center justify-center gap-1">
-                    <span>🎬</span><span class="hidden sm:inline">Best</span>
+                <button id="btn-watch-best-bar" type="button" class="util-btn" aria-label="Watch optimal solution">
+                    <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <polygon points="6 4 20 12 6 20 6 4"/>
+                    </svg>
+                    <span class="util-label-hide-xs">Best</span>
                 </button>
-                <button id="btn-new-scramble" class="action-btn-primary py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1">
-                    <span>Next</span><span>→</span>
+                <button id="btn-new-scramble" type="button" class="util-btn-next" aria-label="Next scramble">
+                    <span>Next</span>
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                    </svg>
                 </button>
             </div>
         </section>
     </main>
 
-    <!-- ==================== SLIDE-UP MODES & SETTINGS SHEET ==================== -->
-    <div id="settings-sheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-        <div id="sheet-backdrop" class="sheet-backdrop absolute inset-0 bg-slate-950/75 backdrop-blur-sm opacity-0"></div>
+    <!-- ==================== MODES & SETTINGS SHEET ==================== -->
+    <div id="settings-sheet" class="sheet-root hidden">
+        <div id="sheet-backdrop" class="sheet-backdrop opacity-0"></div>
 
-        <div id="sheet-panel" class="sheet-panel relative w-full sm:max-w-md bg-studio-900 border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl translate-y-full sm:translate-y-8 flex flex-col gap-4 max-h-[88dvh] overflow-y-auto">
-            <div class="w-10 h-1 rounded-full bg-slate-700 mx-auto sm:hidden -mt-1"></div>
+        <div id="sheet-panel" class="sheet-panel sheet-closed">
+            <div class="sheet-handle"></div>
 
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-white">Training Modes & Settings</h3>
-                <button id="btn-close-sheet" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+            <div class="modal-head">
+                <div>
+                    <h3 class="modal-title">Modes &amp; Settings</h3>
+                    <p class="modal-subtitle">Configure drills, scramble depth, and cube display</p>
+                </div>
+                <button id="btn-close-sheet" type="button" class="modal-close" aria-label="Close">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+                </button>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cognitive CFOP Training Modes</span>
-                <div class="grid grid-cols-2 gap-2">
-                    <button data-mode="plan" class="sheet-mode-btn col-span-2 p-2.5 rounded-2xl border text-left transition-all">
-                        <div class="text-xs font-bold text-white">🧠 Plan &amp; Submit <span class="text-[10px] font-semibold text-cyan-300 ml-1">Flagship</span></div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">2 / 3 / 4 progressive edges, optional Hints, full mental plan &amp; submit</div>
+            <div>
+                <span class="section-label">Cognitive Training Modes</span>
+                <div class="sheet-modes-grid">
+                    <button type="button" data-mode="plan" class="sheet-mode-btn sheet-mode-card span-2">
+                        <div class="sheet-mode-title">Plan &amp; Submit <span class="mono text-muted" style="font-size:10px;font-weight:600;margin-left:auto;">FLAGSHIP</span></div>
+                        <div class="sheet-mode-desc">2 / 3 / 4 progressive edges, optional live hints, full mental sequence entry</div>
                     </button>
-                    <button data-mode="blind15" class="sheet-mode-btn p-2.5 rounded-2xl border text-left transition-all">
-                        <div class="text-xs font-bold text-white">⏱️ WCA 15s Blind</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">15s clock (8s/12s), then enter blind</div>
+                    <button type="button" data-mode="blind15" class="sheet-mode-btn sheet-mode-card">
+                        <div class="sheet-mode-title">WCA 15s Blind</div>
+                        <div class="sheet-mode-desc">15s clock (8s / 12s alerts), blind entry</div>
                     </button>
-                    <button data-mode="colorOrder" class="sheet-mode-btn p-2.5 rounded-2xl border text-left transition-all">
-                        <div class="text-xs font-bold text-white">🎨 Color &amp; Relative</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">Hidden Centers 3D + Color Reflex</div>
+                    <button type="button" data-mode="colorOrder" class="sheet-mode-btn sheet-mode-card">
+                        <div class="sheet-mode-title">Color &amp; Relative</div>
+                        <div class="sheet-mode-desc">Hidden centers 3D + Color Reflex quiz</div>
                     </button>
-                    <button data-mode="scout" class="sheet-mode-btn p-2.5 rounded-2xl border text-left transition-all">
-                        <div class="text-xs font-bold text-white">🌈 Best Cross Scout</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">Spot shortest cross (Dual / Full CN)</div>
+                    <button type="button" data-mode="scout" class="sheet-mode-btn sheet-mode-card">
+                        <div class="sheet-mode-title">Best Cross Scout</div>
+                        <div class="sheet-mode-desc">Spot shortest cross (Dual / Full CN)</div>
                     </button>
-                    <button data-mode="lookahead" class="sheet-mode-btn p-2.5 rounded-2xl border text-left transition-all">
-                        <div class="text-xs font-bold text-white">👀 Cross + 1 Tracker</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">Predict neon F2L corner landing</div>
+                    <button type="button" data-mode="lookahead" class="sheet-mode-btn sheet-mode-card">
+                        <div class="sheet-mode-title">Cross + 1 Tracker</div>
+                        <div class="sheet-mode-desc">Predict highlighted F2L corner landing</div>
                     </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div id="difficulty-wrapper" class="flex flex-col gap-1">
-                    <label for="select-difficulty" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Difficulty</label>
-                    <select id="select-difficulty" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-400">
-                        <option value="2-3" selected>Lv 1 · Starter (2–3 moves)</option>
-                        <option value="4">Lv 2 · Club (4 moves)</option>
-                        <option value="5">Lv 3 · Intermediate (5 moves)</option>
-                        <option value="6">Lv 4 · Advanced (6 moves)</option>
-                        <option value="7-8">Lv 5 · WCA Master (7–8 moves)</option>
+            <div class="field-grid-2">
+                <div id="difficulty-wrapper">
+                    <label for="select-difficulty" class="section-label">Difficulty</label>
+                    <select id="select-difficulty" class="studio-select">
+                        <option value="2-3" selected>Lv 1 · Starter (2–3m)</option>
+                        <option value="4">Lv 2 · Club (4m)</option>
+                        <option value="5">Lv 3 · Intermediate (5m)</option>
+                        <option value="6">Lv 4 · Advanced (6m)</option>
+                        <option value="7-8">Lv 5 · WCA Master (7–8m)</option>
                     </select>
                 </div>
 
-                <div class="flex flex-col gap-1">
-                    <label for="select-color" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cross Color (Bottom)</label>
-                    <select id="select-color" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-400">
-                        <option value="white" selected>⬜ White</option>
-                        <option value="yellow">🟨 Yellow</option>
-                        <option value="dual">🌗 Dual (White / Yellow)</option>
-                        <option value="cn">🌈 Full Color Neutral</option>
+                <div>
+                    <label for="select-color" class="section-label">Cross Color (Bottom)</label>
+                    <select id="select-color" class="studio-select">
+                        <option value="white" selected>White</option>
+                        <option value="yellow">Yellow</option>
+                        <option value="dual">Dual (White / Yellow)</option>
+                        <option value="cn">Full Color Neutral</option>
                     </select>
                 </div>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cube Display, Touch &amp; Audio</span>
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-focus-toggle" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all flex flex-col items-center gap-1">
-                        <span>🎯</span>
-                        <span>Cross Focus</span>
+            <div>
+                <span class="section-label">Display, Touch &amp; Audio</span>
+                <div class="toggles-grid">
+                    <button id="btn-focus-toggle" type="button" class="toggle-tile">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span>Focus</span>
                     </button>
-                    <button id="btn-labels-toggle" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all flex flex-col items-center gap-1">
-                        <span>🔤</span>
-                        <span>Face Letters</span>
+                    <button id="btn-labels-toggle" type="button" class="toggle-tile">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
+                        <span>Letters</span>
                     </button>
-                    <button id="btn-swipe-toggle" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all flex flex-col items-center gap-1">
-                        <span>👆</span>
-                        <span>Swipe Turns</span>
+                    <button id="btn-swipe-toggle" type="button" class="toggle-tile">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                        <span>Swipe</span>
                     </button>
-                    <button id="btn-sound-toggle" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all flex flex-col items-center gap-1">
-                        <span id="sound-emoji">🔊</span>
+                    <button id="btn-sound-toggle" type="button" class="toggle-tile">
+                        <span id="sound-icon-slot"></span>
                         <span>Sound</span>
                     </button>
                 </div>
             </div>
 
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 grid grid-cols-3 text-center gap-2">
-                <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Solved</div>
-                    <div id="stat-solved" class="font-mono text-base font-extrabold text-cyan-300">0</div>
+            <div class="metric-grid-3">
+                <div class="metric-box">
+                    <div class="metric-label">Solved</div>
+                    <div id="stat-solved" class="metric-val">0</div>
                 </div>
-                <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Avg Eff</div>
-                    <div id="stat-avg-eff" class="font-mono text-base font-extrabold text-emerald-400">--</div>
+                <div class="metric-box">
+                    <div class="metric-label">Avg Eff</div>
+                    <div id="stat-avg-eff" class="metric-val text-emerald">--</div>
                 </div>
-                <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Streak</div>
-                    <div id="stat-streak-sheet" class="font-mono text-base font-extrabold text-amber-400">0🔥</div>
+                <div class="metric-box">
+                    <div class="metric-label">Streak</div>
+                    <div id="stat-streak-sheet" class="metric-val text-amber">0</div>
                 </div>
             </div>
 
-            <button id="btn-done-sheet" class="action-btn-primary w-full py-2.5 rounded-xl text-sm font-bold text-white">
-                Back to Cube
+            <button id="btn-done-sheet" type="button" class="btn-primary" style="width:100%;height:40px;">
+                Done
             </button>
         </div>
     </div>
 
     <!-- ==================== SOLVE RESULT MODAL ==================== -->
-    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-studio-900 border border-slate-700/80 rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-3.5">
-            <div class="text-center flex flex-col items-center gap-1">
-                <div id="res-badge" class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                    🏆 PERFECT CROSS!
-                </div>
-                <h3 id="res-title" class="text-xl font-extrabold text-white mt-0.5">Cross Solved!</h3>
-                <p id="res-subtitle" class="text-xs text-slate-400">Matched the shortest possible solution!</p>
+    <div id="result-modal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width:390px;">
+            <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div id="res-badge" class="status-badge emerald">OPTIMAL PAR</div>
+                <h3 id="res-title" class="modal-title" style="font-size:20px;margin-top:2px;">Cross Solved</h3>
+                <p id="res-subtitle" class="modal-subtitle" style="margin:0;">Matched the shortest possible solution.</p>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2">
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Moves</div>
-                    <div id="res-your-moves" class="font-mono text-lg font-extrabold text-cyan-400">3</div>
+            <div class="metric-grid-3">
+                <div class="metric-box">
+                    <div class="metric-label">Moves</div>
+                    <div id="res-your-moves" class="metric-val">3</div>
                 </div>
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2">
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Best</div>
-                    <div id="res-opt-moves" class="font-mono text-lg font-extrabold text-emerald-400">3</div>
+                <div class="metric-box">
+                    <div class="metric-label">Optimal</div>
+                    <div id="res-opt-moves" class="metric-val text-emerald">3</div>
                 </div>
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2">
-                    <div id="res-time-label" class="text-[10px] uppercase font-bold text-slate-400">Time</div>
-                    <div id="res-time" class="font-mono text-lg font-extrabold text-white">2.4s</div>
+                <div class="metric-box">
+                    <div id="res-time-label" class="metric-label">Time</div>
+                    <div id="res-time" class="metric-val">2.4s</div>
                 </div>
             </div>
 
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2 text-xs">
+            <div class="seq-box">
                 <div>
-                    <div id="res-your-label" class="text-[10px] uppercase font-bold text-slate-500">Your Plan</div>
-                    <div id="res-your-seq" class="font-mono text-cyan-300 break-words mt-0.5">R' F D2</div>
+                    <div id="res-your-label" class="metric-label">Your Plan</div>
+                    <div id="res-your-seq" class="mono" style="font-size:13px;font-weight:600;margin-top:4px;word-break:break-word;">R' F D2</div>
                 </div>
-                <div class="border-t border-slate-800 pt-2">
-                    <div id="res-opt-label" class="text-[10px] uppercase font-bold text-emerald-400">Optimal (3 moves)</div>
-                    <div id="res-opt-seq" class="font-mono text-emerald-300 break-words mt-0.5">F' R D'</div>
+                <div class="seq-divider">
+                    <div id="res-opt-label" class="metric-label text-emerald">Optimal (3 moves)</div>
+                    <div id="res-opt-seq" class="mono text-emerald" style="font-size:13px;font-weight:600;margin-top:4px;word-break:break-word;">F' R D'</div>
                 </div>
             </div>
 
-            <div id="daily-summary-box" class="hidden bg-amber-950/45 border border-amber-400/45 rounded-2xl p-3 text-center">
-                <div class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">📅 Daily Ranked Run Complete!</div>
-                <div id="daily-summary-stats" class="font-mono text-xs text-white font-bold mt-1"></div>
-                <div class="text-[10px] text-amber-200/75 mt-1">Saved locally — ready for Supabase Leaderboard sync!</div>
+            <div id="daily-summary-box" class="seq-box hidden" style="text-align:center;border-color:rgba(245,158,11,0.35);">
+                <div class="metric-label text-amber">Daily Ranked Run Complete</div>
+                <div id="daily-summary-stats" class="mono" style="font-size:12px;font-weight:700;"></div>
+                <div class="text-muted" style="font-size:11px;">Saved locally — ready for Supabase Leaderboard sync.</div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-                <button id="btn-watch-optimal" class="move-btn py-2.5 rounded-xl text-xs font-bold text-emerald-300">
-                    🎬 Watch Best
-                </button>
-                <button id="btn-modal-next" class="action-btn-primary py-2.5 rounded-xl text-xs font-bold text-white">
-                    Next Cross →
-                </button>
+            <div class="grid-2">
+                <button id="btn-watch-optimal" type="button" class="util-btn">Watch Best</button>
+                <button id="btn-modal-next" type="button" class="util-btn-next">Next Cross</button>
             </div>
-            <button id="btn-modal-retry" class="w-full py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors">
-                Retry Same Puzzle
+            <button id="btn-modal-retry" type="button" class="text-sec" style="font-size:12px;font-weight:600;padding:4px;">
+                Retry Same Scramble
             </button>
         </div>
     </div>
 
     <!-- ==================== DAILY RANKED RUN LAUNCHER MODAL ==================== -->
-    <div id="daily-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-studio-900 border border-slate-700/80 rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4">
-            <div class="flex items-center justify-between">
+    <div id="daily-modal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width:390px;">
+            <div class="modal-head">
                 <div>
-                    <h3 class="text-base font-extrabold text-white">📅 Daily Ranked Run</h3>
-                    <p id="daily-date-label" class="text-[11px] font-mono text-amber-300 mt-0.5">2026-12-22 · Same 5 scrambles for everyone</p>
+                    <h3 class="modal-title">Daily Ranked Run</h3>
+                    <p id="daily-date-label" class="modal-subtitle mono">2026-12-22 (UTC)</p>
                 </div>
-                <button id="btn-close-daily" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+                <button id="btn-close-daily" type="button" class="modal-close" aria-label="Close">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+                </button>
             </div>
 
-            <div id="daily-today-status" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-xs text-slate-300"></div>
+            <div id="daily-today-status" class="seq-box"></div>
 
-            <div class="flex flex-col gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">5-Puzzle Format (4 → 5 → 5 → 6 → 7m)</span>
-                <button id="btn-start-daily-plan" class="p-3 rounded-2xl border border-cyan-400/50 bg-cyan-500/10 hover:bg-cyan-500/20 text-left transition-all">
-                    <div class="text-xs font-extrabold text-white">🧠 Daily Plan &amp; Submit</div>
-                    <div class="text-[10px] text-slate-300 mt-0.5">Full 4-edge inspection, queue moves &amp; submit. Ranked by efficiency &amp; speed.</div>
+            <div class="col-gap">
+                <span class="section-label" style="margin:0;">5-Puzzle Ladder (4 → 5 → 5 → 6 → 7m)</span>
+                <button id="btn-start-daily-plan" type="button" class="daily-choice-btn">
+                    <span style="font-size:13px;font-weight:700;">Daily Plan &amp; Submit</span>
+                    <span class="text-sec" style="font-size:11px;">Full 4-edge inspection, queue moves &amp; submit. Ranked by efficiency and time.</span>
                 </button>
-                <button id="btn-start-daily-blind" class="p-3 rounded-2xl border border-amber-400/50 bg-amber-500/10 hover:bg-amber-500/20 text-left transition-all">
-                    <div class="text-xs font-extrabold text-white">⏱️ Daily WCA 15s Blind</div>
-                    <div class="text-[10px] text-slate-300 mt-0.5">Real 15-second competition clock → blind entry. Ranked by clean solves &amp; eff.</div>
+                <button id="btn-start-daily-blind" type="button" class="daily-choice-btn">
+                    <span style="font-size:13px;font-weight:700;">Daily WCA 15s Blind</span>
+                    <span class="text-sec" style="font-size:11px;">Real 15-second competition clock → blind entry. Ranked by clean solves and efficiency.</span>
                 </button>
             </div>
         </div>
     </div>
 
     <!-- ==================== CFOP CROSS SKILL PROFILE MODAL ==================== -->
-    <div id="profile-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-studio-900 border border-slate-700/80 rounded-3xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-5 shadow-2xl flex flex-col gap-4">
-            <div class="flex items-center justify-between">
+    <div id="profile-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-head">
                 <div>
-                    <h3 class="text-base font-extrabold text-white">📊 CFOP Cross Skill Profile</h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Cognitive breakdown across all 5 cross skills</p>
+                    <h3 class="modal-title">CFOP Cross Skill Profile</h3>
+                    <p class="modal-subtitle">Cognitive telemetry across all 5 cross skills</p>
                 </div>
-                <button id="btn-close-profile" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+                <button id="btn-close-profile" type="button" class="modal-close" aria-label="Close">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+                </button>
             </div>
 
-            <div id="profile-content" class="flex flex-col gap-3"></div>
+            <div id="profile-content" class="col-gap" style="gap:10px;"></div>
 
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800">
-                <button id="btn-reset-stats" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors">
+            <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border-subtle);">
+                <button id="btn-reset-stats" type="button" class="text-rose" style="font-size:12px;font-weight:600;">
                     Reset Local Stats
                 </button>
-                <button id="btn-close-profile-bottom" class="action-btn-primary px-5 py-2 rounded-xl text-xs font-bold text-white">
-                    Done
-                </button>
+                <button id="btn-close-profile-bottom" type="button" class="btn-primary">Done</button>
             </div>
         </div>
     </div>
 
-    <!-- ==================== QUICK HOW TO PLAY MODAL ==================== -->
-    <div id="help-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-studio-900 border border-slate-700/80 rounded-3xl max-w-md w-full max-h-[84dvh] overflow-y-auto p-5 shadow-2xl flex flex-col gap-3">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-white">🧠 How to Train with CrossCraft 3D</h3>
-                <button id="btn-close-help" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+    <!-- ==================== TRAINING GUIDE MODAL ==================== -->
+    <div id="help-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div>
+                    <h3 class="modal-title">Training Guide</h3>
+                    <p class="modal-subtitle">Five targeted cognitive drills for CFOP Cross mastery</p>
+                </div>
+                <button id="btn-close-help" type="button" class="modal-close" aria-label="Close">
+                    <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+                </button>
             </div>
 
-            <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
-                <div class="bg-slate-950/80 border border-cyan-500/30 rounded-2xl p-3">
-                    <h4 class="font-bold text-cyan-300 mb-1">1. 🧠 Plan &amp; Submit (Flagship)</h4>
-                    <p>Start with <strong>2 or 3 Edges</strong> (and optional <strong>💡 Hints</strong>), then work up to all <strong>4 Edges</strong>. Pick your <strong>Front</strong> color, mentally plan the whole cross, enter the sequence, and hit <strong>▶ Submit</strong>.</p>
+            <div class="col-gap" style="gap:10px;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                <div class="seq-box">
+                    <strong style="color:var(--text-primary);">1. Plan &amp; Submit (Flagship)</strong>
+                    <span>Start with 2 or 3 edges (and optional Hints), then graduate to all 4 edges. Choose your Front color, visualize the full sequence, enter it, and submit to verify.</span>
                 </div>
-
-                <div class="bg-slate-950/80 border border-amber-500/30 rounded-2xl p-3">
-                    <h4 class="font-bold text-amber-300 mb-1">2. ⏱️ WCA 15s Blind</h4>
-                    <p>Real 15-second inspection timer with <strong>8s &amp; 12s warnings</strong>. Tap <strong>Ready</strong> (or hit 0s) and the stickers go dark — enter your memorized cross blind and hit <strong>Submit &amp; Reveal</strong>!</p>
+                <div class="seq-box">
+                    <strong style="color:var(--text-primary);">2. WCA 15s Blind</strong>
+                    <span>Real 15-second competition inspection clock with 8s and 12s alerts. Tap Ready (or start typing) to darken the cube and enter your memorized plan blind.</span>
                 </div>
-
-                <div class="bg-slate-950/80 border border-emerald-500/30 rounded-2xl p-3">
-                    <h4 class="font-bold text-emerald-300 mb-1">3. 🎨 Color Order &amp; Relative Cross</h4>
-                    <p><strong>Hidden Centers (3D)</strong> blanks the 4 side centers so you build edges in pure relative order (G-O-B-R). Switch to <strong>⚡ Color Reflex</strong> for a rapid 10-round color-scheme speed drill.</p>
+                <div class="seq-box">
+                    <strong style="color:var(--text-primary);">3. Color Order &amp; Relative Cross</strong>
+                    <span>Hidden Centers blanks the 4 side centers so you build edges purely by relative color order (G-O-B-R). Switch to Color Reflex for a rapid 10-round scheme speed drill.</span>
                 </div>
-
-                <div class="bg-slate-950/80 border border-indigo-500/30 rounded-2xl p-3">
-                    <h4 class="font-bold text-indigo-300 mb-1">4. 🌈 Best Cross Scout &amp; 5. 👀 Cross + 1</h4>
-                    <p><strong>Best Cross Scout</strong> tests Dual/Full CN scanning on real 20-move scrambles (with a bonus solve on the winning color). <strong>Cross + 1 Tracker</strong> highlights a neon F2L corner — predict where it lands after the cross moves execute!</p>
+                <div class="seq-box">
+                    <strong style="color:var(--text-primary);">4. Best Cross Scout &amp; 5. Cross + 1</strong>
+                    <span>CN Scout tests Dual and Full Color Neutral scanning on 20-move scrambles with a bonus solve. Cross + 1 highlights an F2L corner — predict its landing slot before animating.</span>
                 </div>
             </div>
 
-            <button id="btn-close-help-bottom" class="action-btn-primary w-full py-2.5 rounded-xl text-sm font-bold text-white">
-                Got it, let's train!
+            <button id="btn-close-help-bottom" type="button" class="btn-primary" style="width:100%;height:40px;">
+                Start Training
             </button>
         </div>
     </div>
 
     <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-1.5 items-center w-[90%] max-w-sm"></div>
+    <div id="toast-container" class="toast-container"></div>
 
     <!-- ==================== MODULAR APP ENTRY POINT ==================== -->
     <script type="module" src="./src/main.js"></script>
