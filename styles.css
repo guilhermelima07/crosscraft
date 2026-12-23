@@ -264,6 +264,13 @@ button:disabled {
     color: #34d399;
     border-color: rgba(16, 185, 129, 0.28);
 }
+.hdr-btn.is-bt-connected {
+    width: auto;
+    padding: 0 10px;
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.38);
+    background: rgba(16, 185, 129, 0.12);
+}
 
 .streak-chip {
     height: 32px;
@@ -286,10 +293,13 @@ button:disabled {
 @media (max-width: 460px) {
     .studio-header { padding-left: 0.75rem; padding-right: 0.75rem; }
     .header-inner { gap: 6px; }
-    .brand-cluster { gap: 7px; }
+    .brand-cluster { gap: 7px; flex: 1 1 auto; min-width: 0; }
+    .mode-pill-btn { max-width: 100%; overflow: hidden; }
+    .mode-pill-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .header-actions { gap: 4px; }
     #daily-btn-label { display: none; }
     #btn-daily-run { width: 32px; padding: 0; }
+    .streak-chip { display: none; }
 }
 
 /* =========================================================================
