@@ -1,0 +1,17 @@
+{
+  "name": "CrossCraft 3D — CFOP Cross Trainer",
+  "short_name": "CrossCraft 3D",
+  "description": "Cognitive 3D CFOP Cross Trainer with Plan & Submit, WCA 15s Blind, Relative Cross, Best Cross Scout, and Cross + 1 Lookahead.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060911",
+  "theme_color": "#060911",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23060911'/%3E%3Crect x='46' y='14' width='36' height='36' rx='8' fill='%2338bdf8'/%3E%3Crect x='46' y='46' width='36' height='36' rx='8' fill='%23f8fafc'/%3E%3Crect x='46' y='78' width='36' height='36' rx='8' fill='%2334d399'/%3E%3Crect x='14' y='46' width='36' height='36' rx='8' fill='%23fb923c'/%3E%3Crect x='78' y='46' width='36' height='36' rx='8' fill='%23f87171'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
