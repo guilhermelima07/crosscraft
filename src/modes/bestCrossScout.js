@@ -2,14 +2,11 @@
 // BEST CROSS SCOUT (Dual / Full Color Neutral Inspection Drill)
 // =========================================================================
 
-import {
-    COLOR_CSS,
-    COLOR_DISPLAY_NAME,
-    COLOR_KEY_THEME
-} from '../constants.js';
+import { COLOR_CSS, COLOR_DISPLAY_NAME } from '../constants.js';
 import { CrossSolver } from '../solver.js';
 import { SoundFX } from '../audio.js';
 import { SkillStore } from '../storage.js';
+import { Icons } from '../icons.js';
 
 export class BestCrossScoutController {
     constructor({ panelEl, timerEl, phaseEl, onLoadCube, onBonusSolve, onStatsChanged, onToast }) {
@@ -21,7 +18,7 @@ export class BestCrossScoutController {
         this.onStatsChanged = onStatsChanged;
         this.onToast = onToast;
 
-        this.isDual = false; // false = Full CN (6 colors), true = Dual (White / Yellow)
+        this.isDual = false;
         this.puzzle = null;
         this.pickedColor = null;
         this.startMs = 0;
@@ -38,7 +35,6 @@ export class BestCrossScoutController {
 
         this.puzzle = CrossSolver.generateScoutPuzzle(this.isDual);
 
-        // Load full-color 3D cube with white bottom as neutral viewing orientation
         this.onLoadCube({
             crossColor: 'white',
             scrambleMoves: this.puzzle.scrambleMoves,
@@ -66,10 +62,8 @@ export class BestCrossScoutController {
                     ? `${(remaining / 1000).toFixed(1)}s`
                     : `+${((elapsed - this.scoutLimitMs) / 1000).toFixed(1)}s`;
                 this.timerEl.className = remaining <= 3000 && remaining > 0
-                    ? 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-amber-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none'
-                    : (remaining === 0
-                        ? 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-rose-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none'
-                        : 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none');
+                    ? 'timer-value text-amber'
+                    : (remaining === 0 ? 'timer-value text-rose' : 'timer-value');
             }
             if (this.phaseEl) this.phaseEl.textContent = remaining > 0 ? 'SCOUT' : 'OVERTIME';
             this.rafId = requestAnimationFrame(tick);
@@ -103,14 +97,14 @@ export class BestCrossScoutController {
         if (this.onStatsChanged) this.onStatsChanged();
 
         SoundFX.playQuizFeedback(isOptimal);
-        if (this.phaseEl) this.phaseEl.textContent = isOptimal ? 'OPTIMAL!' : 'REVEALED';
+        if (this.phaseEl) this.phaseEl.textContent = isOptimal ? 'OPTIMAL' : 'REVEALED';
 
         const bestNames = this.puzzle.bestColors.map((c) => COLOR_DISPLAY_NAME[c]).join(' / ');
         if (this.onToast) {
             this.onToast(
                 isOptimal
-                    ? `🏆 Optimal pick! ${COLOR_DISPLAY_NAME[color]} is ${pickedPar} moves!`
-                    : `Best was ${bestNames} (${this.puzzle.bestPar}m) vs ${COLOR_DISPLAY_NAME[color]} (${pickedPar}m)`,
+                    ? `Optimal pick — ${COLOR_DISPLAY_NAME[color]} is ${pickedPar} moves`
+                    : `Shortest: ${bestNames} (${this.puzzle.bestPar}m) vs ${COLOR_DISPLAY_NAME[color]} (${pickedPar}m)`,
                 isOptimal ? 'emerald' : 'amber'
             );
         }
@@ -122,38 +116,35 @@ export class BestCrossScoutController {
         if (!this.panelEl || !this.puzzle) return;
         const p = this.puzzle;
         const revealed = this.pickedColor !== null;
-        const gridCols = this.isDual ? 'grid-cols-2' : 'grid-cols-3';
+        const gridCls = this.isDual ? 'scout-grid-2' : 'scout-grid-3';
 
         const cardsHtml = p.candidateColors.map((c) => {
-            const theme = COLOR_KEY_THEME[c] || COLOR_KEY_THEME.white;
             const info = p.resultsByColor[c];
             const isBest = p.bestColors.includes(c);
             const isPicked = this.pickedColor === c;
 
-            let stateClasses = 'move-btn';
-            let badgeHtml = '';
+            let stateCls = '';
+            let subHtml = '<span class="text-muted" style="font-size:10px;">Select</span>';
             if (revealed) {
                 if (isBest) {
-                    stateClasses = 'bg-emerald-950/90 border-2 border-emerald-400 shadow-lg shadow-emerald-500/20';
-                    badgeHtml = `<span class="font-mono text-xs font-extrabold text-emerald-300">🏆 ${info.par}m</span>`;
+                    stateCls = 'is-best';
+                    subHtml = `<span class="mono text-emerald" style="font-size:11px;font-weight:700;">BEST · ${info.par}m</span>`;
                 } else if (isPicked) {
-                    stateClasses = 'bg-rose-950/85 border-2 border-rose-400';
-                    badgeHtml = `<span class="font-mono text-xs font-bold text-rose-300">${info.par}m</span>`;
+                    stateCls = 'is-wrong';
+                    subHtml = `<span class="mono text-rose" style="font-size:11px;font-weight:700;">${info.par}m</span>`;
                 } else {
-                    stateClasses = 'bg-slate-950/75 border border-slate-800 opacity-70';
-                    badgeHtml = `<span class="font-mono text-xs font-semibold text-slate-400">${info.par}m</span>`;
+                    stateCls = 'is-dim';
+                    subHtml = `<span class="mono text-sec" style="font-size:11px;">${info.par}m</span>`;
                 }
             }
 
             return `
-                <button type="button" data-scout-color="${c}" ${revealed ? 'disabled' : ''}
-                    class="${stateClasses} rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1 transition-all"
-                    ${!revealed ? `style="border-color:${theme.border}"` : ''}>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 rounded-full border border-slate-950/60 shrink-0" style="background-color:${COLOR_CSS[c]}"></span>
-                        <span class="text-xs font-extrabold" style="color:${theme.text}">${COLOR_DISPLAY_NAME[c]}</span>
+                <button type="button" data-scout-color="${c}" ${revealed ? 'disabled' : ''} class="scout-card ${stateCls}">
+                    <div class="row-gap" style="gap:6px;">
+                        <span class="color-pip" style="width:10px;height:10px;background:${COLOR_CSS[c]};"></span>
+                        <span style="font-size:12px;font-weight:700;">${COLOR_DISPLAY_NAME[c]}</span>
                     </div>
-                    ${revealed ? badgeHtml : '<span class="text-[10px] text-slate-400 font-medium">Tap if best</span>'}
+                    ${subHtml}
                 </button>
             `;
         }).join('');
@@ -163,43 +154,36 @@ export class BestCrossScoutController {
         const winningPar = p.bestPar;
 
         const footerHtml = revealed ? `
-            <div class="flex items-center gap-2 pt-0.5">
-                <button id="btn-scout-bonus" type="button"
-                    class="action-btn-emerald flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-1.5">
-                    <span>🧠</span>
-                    <span>Bonus: Plan ${winningName} (${winningPar}m)</span>
+            <div class="row-gap" style="padding-top:4px;">
+                <button id="btn-scout-bonus" type="button" class="btn-emerald" style="flex:1;height:40px;">
+                    ${Icons.cube(14)}
+                    <span>Plan ${winningName} (${winningPar}m)</span>
                 </button>
-                <button id="btn-scout-next" type="button"
-                    class="action-btn-primary py-2.5 px-4 rounded-xl text-xs font-extrabold text-white">
-                    Next →
+                <button id="btn-scout-next" type="button" class="util-btn-next" style="padding:0 16px;">
+                    <span>Next</span>
+                    ${Icons.arrowRight(14)}
                 </button>
             </div>
         ` : `
-            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 px-0.5">
-                <span>Drag cube to scan all faces, then tap the shortest cross!</span>
-                <button id="btn-scout-skip" type="button" class="text-cyan-300 font-bold hover:text-white shrink-0">Skip →</button>
+            <div class="row-between" style="padding-top:2px;">
+                <span class="text-muted" style="font-size:11px;">Orbit cube to inspect all faces, then pick the shortest cross.</span>
+                <button id="btn-scout-skip" type="button" class="btn-ghost" style="height:28px;font-size:11px;">Skip</button>
             </div>
         `;
 
         this.panelEl.innerHTML = `
-            <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        ${revealed ? 'Optimal Cross Length by Color' : 'Which Cross Is Shortest?'}
+            <div class="col-gap" style="gap:10px;">
+                <div class="row-between">
+                    <span class="section-label" style="margin:0;">
+                        ${revealed ? 'Optimal Cross Length' : 'Spot Shortest Cross'}
                     </span>
-                    <div class="inline-flex bg-slate-950/90 border border-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
-                        <button type="button" data-scout-scope="dual"
-                            class="px-2.5 py-1 rounded-lg transition-all ${this.isDual ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
-                            🌗 Dual
-                        </button>
-                        <button type="button" data-scout-scope="cn"
-                            class="px-2.5 py-1 rounded-lg transition-all ${!this.isDual ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
-                            🌈 Full CN
-                        </button>
+                    <div class="seg-control">
+                        <button type="button" data-scout-scope="dual" class="seg-btn ${this.isDual ? 'is-active' : ''}">Dual (W/Y)</button>
+                        <button type="button" data-scout-scope="cn" class="seg-btn ${!this.isDual ? 'is-active' : ''}">Full CN (6)</button>
                     </div>
                 </div>
 
-                <div class="grid ${gridCols} gap-2">
+                <div class="${gridCls}">
                     ${cardsHtml}
                 </div>
 
@@ -210,9 +194,7 @@ export class BestCrossScoutController {
         this.panelEl.querySelectorAll('[data-scout-scope]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const wantDual = btn.dataset.scoutScope === 'dual';
-                if (wantDual !== this.isDual) {
-                    this.start(wantDual);
-                }
+                if (wantDual !== this.isDual) this.start(wantDual);
             });
         });
 

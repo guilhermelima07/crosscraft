@@ -1,11 +1,11 @@
 // =========================================================================
-// CROSSCRAFT 3D v2 — MAIN APPLICATION CONTROLLER
+// CROSSCRAFT 3D — OBSIDIAN STUDIO MAIN CONTROLLER
 // Modes:
 //   1. plan       -> Plan & Submit (2/3/4 Progressive Edges + Optional Hints)
-//   2. blind15    -> WCA 15s Blind (Real 15s timer w/ 8s & 12s warnings -> Blind Entry)
+//   2. blind15    -> WCA 15s Blind (Real 15s clock w/ 8s & 12s alerts -> Blind Entry)
 //   3. colorOrder -> Hidden Centers (3D Relative Cross) + Color Reflex (10-Round Quiz)
 //   4. scout      -> Best Cross Scout (Dual / Full CN + Bonus Solve)
-//   5. lookahead  -> Cross + 1 Tracker (Neon F2L Corner Lookahead)
+//   5. lookahead  -> Cross + 1 Tracker (Amber-Gold F2L Corner Lookahead)
 // Plus: Daily 5-Puzzle Ranked Run & CFOP Cross Skill Profile
 // =========================================================================
 
@@ -14,7 +14,6 @@ import {
     COLOR_CSS,
     COLOR_DISPLAY_NAME,
     COLOR_HEX,
-    COLOR_KEY_THEME,
     CROSS_SCHEMES,
     FACES,
     FACE_LABELS,
@@ -33,6 +32,7 @@ import { CrossSolver } from './solver.js';
 import { SoundFX } from './audio.js';
 import { SkillStore } from './storage.js';
 import { Cube3D } from './cube3d.js';
+import { Icons } from './icons.js';
 import { ColorReflexController } from './modes/colorReflex.js';
 import { BestCrossScoutController } from './modes/bestCrossScout.js';
 import { CrossPlusOneController } from './modes/crossPlusOne.js';
@@ -42,50 +42,45 @@ const DAILY_LADDER = [4, 5, 5, 6, 7];
 
 const Game = {
     state: {
-        mode: 'plan',             // 'plan' | 'blind15' | 'colorOrder' | 'scout' | 'lookahead'
-        colorSubMode: 'hidden',   // 'hidden' | 'reflex'
-        edgeCount: 4,             // 2 | 3 | 4 (for Plan & Submit)
-        guidedHints: false,       // Toggleable Guided Hints in Plan & Submit
+        mode: 'plan',
+        colorSubMode: 'hidden',
+        edgeCount: 4,
+        guidedHints: false,
 
-        difficulty: '2-3',        // '2-3' | '4' | '5' | '6' | '7-8'
-        colorPref: 'white',       // 'white' | 'yellow' | 'dual' | 'cn'
+        difficulty: '2-3',
+        colorPref: 'white',
         activeCrossColor: 'white',
-        yRot: 0,                  // 0..3 Front color rotation around Y
+        yRot: 0,
         focusMode: true,
         showLabels: true,
         swipeToTurn: false,
         soundOn: true,
         padCollapsed: false,
 
-        // Current puzzle state
         scrambleMoves: [],
         initialCrossState: 0,
         currentCrossState: 0,
         optimalPar: 3,
-        optimalSolution: [],      // Canonical move IDs
-        planMoves: [],            // View-relative move IDs queued
+        optimalSolution: [],
+        planMoves: [],
         executingIndex: -1,
-        hintMoveId: null,         // View-relative move ID for active hint
-        puzzleAttempted: false,   // Used to ensure honest 1st-try accuracy in blind15/hidden
+        hintMoveId: null,
+        puzzleAttempted: false,
 
-        // Lifecycle
-        // 'planning' | 'wca-inspect' | 'blind-entry' | 'executing' | 'plan-missed' | 'solved' | 'replaying'
         phase: 'planning',
         timerStartMs: 0,
         elapsedMs: 0,
         timerRaf: null,
 
-        // WCA 15s Blind countdown state
         wcaStartMs: 0,
         wcaInspectMs: 0,
         wcaWarned8: false,
         wcaWarned12: false,
         wcaRaf: null,
 
-        // Daily Ranked Run session state
         dailyActive: false,
-        dailyFormat: 'plan',      // 'plan' | 'blind15'
-        dailyRound: 0,            // 0..4
+        dailyFormat: 'plan',
+        dailyRound: 0,
         dailyResults: []
     },
 
@@ -109,7 +104,6 @@ const Game = {
             Cube3D.init(this.els.viewportContainer, this.els.cubeCanvas, {
                 isLockedForSwipe: () => this.isLockedForSwipe(),
                 onCanonicalSwipe: (mId) => this.executeCanonicalSwipe(mId),
-                onGestureUsed: () => this.hideGestureWhisper(),
                 onCornerTap: (canonPos) => {
                     if (this.state.mode === 'lookahead' && this.lookaheadCtrl) {
                         this.lookaheadCtrl.selectSlotByCanonicalPos(canonPos);
@@ -119,7 +113,6 @@ const Game = {
 
             this.initSubControllers();
 
-            // Compute exact BFS tables after first paint so spinner renders cleanly
             setTimeout(() => {
                 try {
                     CrossSolver.init();
@@ -165,19 +158,18 @@ const Game = {
                 Cube3D.resetCamera();
                 this.updateXRay();
                 this.els.crossColorSwatch.style.backgroundColor = COLOR_CSS[crossColor];
-                this.els.badgePar.textContent = 'CN Scout';
+                this.els.badgePar.textContent = 'CN SCOUT';
                 this.els.badgeExtraSep.classList.add('hidden');
                 this.els.badgeExtraText.classList.add('hidden');
             },
             onBonusSolve: (bonusPuzzle) => {
-                // Jump straight into Plan & Submit on the winning scout color!
                 this.scoutCtrl.stop();
                 this.state.dailyActive = false;
                 this.state.mode = 'plan';
                 this.state.edgeCount = 4;
                 this.syncSettingsUI();
                 this.startCustomPlanPuzzle(bonusPuzzle);
-                this.showToast(`🧠 Bonus Round: Plan the ${COLOR_DISPLAY_NAME[bonusPuzzle.crossColor]} cross!`, 'emerald');
+                this.showToast(`Bonus round — Plan the ${COLOR_DISPLAY_NAME[bonusPuzzle.crossColor]} cross`, 'emerald');
             },
             onStatsChanged: () => this.syncSettingsUI(),
             onToast: (msg, tone) => this.showToast(msg, tone)
@@ -203,10 +195,11 @@ const Game = {
                 this.renderFrontColorBar();
                 this.updateXRay();
                 this.els.crossColorSwatch.style.backgroundColor = COLOR_CSS[crossColor];
-                this.els.badgePar.textContent = `Cross ${optimalPar}m`;
+                this.els.badgePar.textContent = `CROSS ${optimalPar}M`;
                 this.els.badgeExtraSep.classList.remove('hidden');
                 this.els.badgeExtraText.classList.remove('hidden');
-                this.els.badgeExtraText.textContent = 'Track F2L';
+                this.els.badgeExtraText.textContent = 'TRACK F2L';
+                this.els.timerDisplay.className = 'timer-value';
                 this.els.timerDisplay.textContent = 'LOOK';
                 this.els.phaseLabel.textContent = 'CROSS+1';
             },
@@ -245,9 +238,9 @@ const Game = {
         if (overlay) {
             overlay.classList.remove('hidden');
             overlay.innerHTML = `
-                <div class="max-w-xs text-center p-5 rounded-2xl bg-slate-900 border border-rose-500/50">
-                    <div class="text-rose-400 font-bold text-sm mb-1.5">Engine Startup Error</div>
-                    <div class="text-slate-300 text-xs leading-relaxed">${msg}</div>
+                <div class="modal-card" style="max-width:320px;text-align:center;">
+                    <div class="text-rose" style="font-weight:700;font-size:14px;">Engine Startup Error</div>
+                    <div class="text-sec" style="font-size:12px;">${msg}</div>
                 </div>`;
         }
     },
@@ -287,8 +280,6 @@ const Game = {
             centerBanner: $('center-banner'),
             centerBannerInner: $('center-banner-inner'),
             alignmentHint: $('alignment-hint'),
-            gestureWhisper: $('gesture-whisper'),
-            gestureWhisperText: $('gesture-whisper-text'),
 
             btnXrayPeek: $('btn-xray-peek'),
             xrayGrid: $('xray-grid'),
@@ -321,7 +312,6 @@ const Game = {
             btnWatchBestBar: $('btn-watch-best-bar'),
             btnNewScramble: $('btn-new-scramble'),
 
-            // Settings Sheet
             settingsSheet: $('settings-sheet'),
             sheetBackdrop: $('sheet-backdrop'),
             sheetPanel: $('sheet-panel'),
@@ -336,9 +326,8 @@ const Game = {
             btnLabelsToggle: $('btn-labels-toggle'),
             btnSwipeToggle: $('btn-swipe-toggle'),
             btnSoundToggle: $('btn-sound-toggle'),
-            soundEmoji: $('sound-emoji'),
+            soundIconSlot: $('sound-icon-slot'),
 
-            // Result Modal
             resultModal: $('result-modal'),
             resBadge: $('res-badge'),
             resTitle: $('res-title'),
@@ -357,7 +346,6 @@ const Game = {
             btnModalNext: $('btn-modal-next'),
             btnModalRetry: $('btn-modal-retry'),
 
-            // Daily Modal
             dailyModal: $('daily-modal'),
             dailyDateLabel: $('daily-date-label'),
             dailyTodayStatus: $('daily-today-status'),
@@ -365,14 +353,12 @@ const Game = {
             btnStartDailyPlan: $('btn-start-daily-plan'),
             btnStartDailyBlind: $('btn-start-daily-blind'),
 
-            // Profile Modal
             profileModal: $('profile-modal'),
             profileContent: $('profile-content'),
             btnCloseProfile: $('btn-close-profile'),
             btnCloseProfileBottom: $('btn-close-profile-bottom'),
             btnResetStats: $('btn-reset-stats'),
 
-            // Help Modal & Toast
             helpModal: $('help-modal'),
             btnHelp: $('btn-help'),
             btnCloseHelp: $('btn-close-help'),
@@ -381,16 +367,16 @@ const Game = {
         };
     },
 
-    // Build the 6-column arrow-free color-coded keypad (U, D, R, L, F, B)
+    // Build machined 6x3 hardware keypad with subtle precision color pips (zero rainbow borders)
     buildMovePad() {
         this.els.movePadHeaders.innerHTML = '';
         this.els.movePad.innerHTML = '';
 
         FACES.forEach((face) => {
             const hdr = document.createElement('div');
-            hdr.className = 'flex items-center justify-center gap-1 text-[10px] font-bold tracking-tight truncate';
+            hdr.className = 'pad-col-hdr';
             hdr.dataset.faceHeader = face;
-            hdr.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" data-face-dot="${face}"></span><span data-face-label="${face}">${FACE_LABELS[face]}</span>`;
+            hdr.innerHTML = `<span class="color-pip" style="width:6px;height:6px;" data-face-dot="${face}"></span><span data-face-label="${face}">${face}</span>`;
             this.els.movePadHeaders.appendChild(hdr);
         });
 
@@ -403,8 +389,8 @@ const Game = {
                 btn.type = 'button';
                 btn.dataset.moveId = String(mId);
                 btn.dataset.face = face;
-                btn.className = 'move-btn rounded-xl py-2.5 sm:py-3 flex items-center justify-center leading-none';
-                btn.innerHTML = `<span class="move-letter font-mono text-sm sm:text-base font-extrabold">${move.name}</span>`;
+                btn.className = 'keycap';
+                btn.innerHTML = `<span>${move.name}</span><span class="keycap-pip" data-key-pip="${face}"></span>`;
 
                 btn.addEventListener('click', () => this.executeUserMove(mId));
 
@@ -412,7 +398,7 @@ const Game = {
                     if (window.matchMedia('(hover: hover)').matches) {
                         const isHiddenSide = this.isHiddenCentersActive() && face !== 'U' && face !== 'D';
                         const colorName = this.getViewFaceColor(face);
-                        Cube3D.highlightFace(face, isHiddenSide ? 0x94a3b8 : COLOR_HEX[colorName]);
+                        Cube3D.highlightFace(face, isHiddenSide ? 0xa1a1aa : COLOR_HEX[colorName]);
                         this.els.hoverPreviewPill.textContent = `${FACE_LABELS[face]} · ${move.name}`;
                         this.els.hoverPreviewPill.classList.remove('hidden');
                     }
@@ -455,27 +441,18 @@ const Game = {
     renderFrontColorBar() {
         const scheme = CROSS_SCHEMES[this.state.activeCrossColor] || CROSS_SCHEMES.white;
         const activeFrontColor = this.getViewFaceColor('F');
-        const activeTheme = COLOR_KEY_THEME[activeFrontColor] || COLOR_KEY_THEME.white;
-
         this.els.frontActiveLabel.textContent = COLOR_DISPLAY_NAME[activeFrontColor] || activeFrontColor;
-        this.els.frontActiveLabel.style.color = activeTheme.text;
 
         this.els.frontColorButtons.innerHTML = '';
         SIDE_CYCLE.forEach((canonFace, rotIdx) => {
             const colorName = scheme[canonFace];
-            const cssColor = COLOR_CSS[colorName];
             const isActive = (this.state.yRot === rotIdx);
 
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.title = `Hold ${COLOR_DISPLAY_NAME[colorName]} in Front (F)`;
-            btn.className = isActive
-                ? 'px-2 py-1 rounded-lg bg-slate-800 border border-cyan-400/80 shadow-sm flex items-center gap-1.5 transition-all'
-                : 'px-2 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700/70 opacity-75 hover:opacity-100 flex items-center gap-1.5 transition-all';
-            btn.innerHTML = `
-                <span class="w-3.5 h-3.5 rounded-full border border-slate-950/60 shrink-0" style="background-color:${cssColor}"></span>
-                <span class="hidden sm:inline text-[11px] font-bold" style="color:${(COLOR_KEY_THEME[colorName] || COLOR_KEY_THEME.white).text}">${COLOR_DISPLAY_NAME[colorName]}</span>
-            `;
+            btn.className = `front-dot-btn ${isActive ? 'is-active' : ''}`;
+            btn.innerHTML = `<span class="front-dot-swatch" style="background:${COLOR_CSS[colorName]};"></span>`;
             btn.addEventListener('click', () => this.setFrontRotation(rotIdx));
             this.els.frontColorButtons.appendChild(btn);
         });
@@ -486,7 +463,7 @@ const Game = {
         if (st.phase === 'replaying' || st.phase === 'executing') return;
         if (this.isHiddenCentersActive()) return;
         if (st.mode === 'blind15' && st.phase === 'blind-entry') {
-            this.showToast('Front orientation is locked during blind entry!', 'amber');
+            this.showToast('Front orientation is locked during blind entry', 'amber');
             return;
         }
 
@@ -513,7 +490,7 @@ const Game = {
         }
 
         const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
-        this.showToast(`Front set to ${frontName} (F)`, 'cyan');
+        this.showToast(`Front set to ${frontName}`, 'neutral');
     },
 
     updateMovePadColors() {
@@ -522,43 +499,29 @@ const Game = {
         FACES.forEach((face) => {
             const isNeutral = hideSides && face !== 'U' && face !== 'D';
             const colorName = this.getViewFaceColor(face);
-            const cssColor = isNeutral ? '#475569' : COLOR_CSS[colorName];
-            const theme = isNeutral
-                ? { text: '#cbd5e1', border: 'rgba(148, 163, 184, 0.24)' }
-                : (COLOR_KEY_THEME[colorName] || COLOR_KEY_THEME.white);
+            const cssColor = isNeutral ? '#52525b' : COLOR_CSS[colorName];
 
             const dot = this.els.movePadHeaders.querySelector(`[data-face-dot="${face}"]`);
-            const lbl = this.els.movePadHeaders.querySelector(`[data-face-label="${face}"]`);
             if (dot) dot.style.backgroundColor = cssColor;
-            if (lbl) lbl.style.color = theme.text;
-        });
 
-        const buttons = this.els.movePad.querySelectorAll('button[data-face]');
-        buttons.forEach((btn) => {
-            const face = btn.dataset.face;
-            const isNeutral = hideSides && face !== 'U' && face !== 'D';
-            const colorName = this.getViewFaceColor(face);
-            const theme = isNeutral
-                ? { text: '#e2e8f0', border: 'rgba(148, 163, 184, 0.22)' }
-                : (COLOR_KEY_THEME[colorName] || COLOR_KEY_THEME.white);
-            const letterEl = btn.querySelector('.move-letter');
-            if (letterEl) letterEl.style.color = theme.text;
-            btn.style.borderColor = theme.border;
+            this.els.movePad.querySelectorAll(`[data-key-pip="${face}"]`).forEach((pip) => {
+                pip.style.backgroundColor = cssColor;
+                pip.style.opacity = isNeutral ? '0.28' : '0.72';
+            });
         });
     },
 
     bindEvents() {
-        // Settings sheet open/close
         const openSheet = () => {
             this.els.settingsSheet.classList.remove('hidden');
             requestAnimationFrame(() => {
                 this.els.sheetBackdrop.classList.remove('opacity-0');
-                this.els.sheetPanel.classList.remove('translate-y-full', 'sm:translate-y-8');
+                this.els.sheetPanel.classList.remove('sheet-closed');
             });
         };
         const closeSheet = () => {
             this.els.sheetBackdrop.classList.add('opacity-0');
-            this.els.sheetPanel.classList.add('translate-y-full', 'sm:translate-y-8');
+            this.els.sheetPanel.classList.add('sheet-closed');
             setTimeout(() => this.els.settingsSheet.classList.add('hidden'), 230);
         };
 
@@ -568,41 +531,35 @@ const Game = {
         this.els.btnDoneSheet.addEventListener('click', closeSheet);
         this.els.sheetBackdrop.addEventListener('click', closeSheet);
 
-        // Mode tabs (desktop + sheet cards)
         document.querySelectorAll('[data-mode]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const newMode = btn.dataset.mode;
-                this.switchMode(newMode);
+                this.switchMode(btn.dataset.mode);
                 closeSheet();
             });
         });
 
-        // Daily Ranked Run modal
+        // Daily Modal
         const closeDaily = () => this.els.dailyModal.classList.add('hidden');
         this.els.btnDailyRun.addEventListener('click', () => this.openDailyModal());
         this.els.btnCloseDaily.addEventListener('click', closeDaily);
-        this.els.btnStartDailyPlan.addEventListener('click', () => {
-            closeDaily();
-            this.startDailyRankedRun('plan');
-        });
-        this.els.btnStartDailyBlind.addEventListener('click', () => {
-            closeDaily();
-            this.startDailyRankedRun('blind15');
-        });
+        this.els.dailyModal.addEventListener('click', (e) => { if (e.target === this.els.dailyModal) closeDaily(); });
+        this.els.btnStartDailyPlan.addEventListener('click', () => { closeDaily(); this.startDailyRankedRun('plan'); });
+        this.els.btnStartDailyBlind.addEventListener('click', () => { closeDaily(); this.startDailyRankedRun('blind15'); });
 
-        // Skill Profile modal
+        // Profile Modal
         const closeProfile = () => this.els.profileModal.classList.add('hidden');
         this.els.btnProfile.addEventListener('click', () => this.openProfileModal());
         this.els.btnCloseProfile.addEventListener('click', closeProfile);
         this.els.btnCloseProfileBottom.addEventListener('click', closeProfile);
+        this.els.profileModal.addEventListener('click', (e) => { if (e.target === this.els.profileModal) closeProfile(); });
         this.els.btnResetStats.addEventListener('click', () => {
             SkillStore.resetAll();
             this.syncSettingsUI();
             this.renderProfileModal();
-            this.showToast('Local CFOP Skill Profile reset', 'amber');
+            this.showToast('Local Skill Profile reset', 'amber');
         });
 
-        // Difficulty & Cross Color selectors
+        // Difficulty & Cross Color
         this.els.selectDifficulty.addEventListener('change', (e) => {
             this.state.difficulty = e.target.value;
             this.syncSettingsUI();
@@ -615,7 +572,7 @@ const Game = {
             this.startNewPuzzle();
         });
 
-        // Display, Touch & Audio toggles
+        // Toggles
         this.els.btnFocusToggle.addEventListener('click', () => {
             this.state.focusMode = !this.state.focusMode;
             if (this.state.mode !== 'scout') {
@@ -637,12 +594,7 @@ const Game = {
             this.state.swipeToTurn = !this.state.swipeToTurn;
             Cube3D.swipeToTurn = this.state.swipeToTurn;
             this.syncSettingsUI();
-            this.showToast(
-                this.state.swipeToTurn
-                    ? '👆 Swipe Turns enabled'
-                    : '👆 Swipe Turns off (drag orbits cube)',
-                'cyan'
-            );
+            this.showToast(this.state.swipeToTurn ? 'Swipe turns enabled' : 'Swipe turns off', 'neutral');
         });
 
         this.els.btnSoundToggle.addEventListener('click', () => {
@@ -651,14 +603,14 @@ const Game = {
             this.syncSettingsUI();
         });
 
-        // Mobile keypad collapse toggle
+        // Mobile keypad collapse
         this.els.btnTogglePad.addEventListener('click', () => {
             this.state.padCollapsed = !this.state.padCollapsed;
             this.els.keypadWrapper.classList.toggle('hidden', this.state.padCollapsed);
             this.els.iconPadChevron.style.transform = this.state.padCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
         });
 
-        // Zoom, Peek D, Reset Camera
+        // Camera controls
         this.els.btnZoomIn.addEventListener('click', () => Cube3D.zoomBy(-0.14));
         this.els.btnZoomOut.addEventListener('click', () => Cube3D.zoomBy(0.14));
         this.els.btnResetCam.addEventListener('click', () => Cube3D.resetCamera());
@@ -674,16 +626,15 @@ const Game = {
         bindPeekHold(this.els.btnPeekBottom);
         bindPeekHold(this.els.btnXrayPeek);
 
-        // Bottom thumb action bar
+        // Utility Footer
         this.els.btnUndo.addEventListener('click', () => this.undoMove());
         this.els.btnResetSolve.addEventListener('click', () => this.retryCurrentPuzzle());
         this.els.btnWatchBestBar.addEventListener('click', () => this.playOptimalReplay());
         this.els.btnNewScramble.addEventListener('click', () => this.advancePuzzle());
 
-        // Custom event from Cross+1 Next button
         window.addEventListener('crosscraft:next-puzzle', () => this.advancePuzzle());
 
-        // Result modal buttons
+        // Result modal
         this.els.btnWatchOptimal.addEventListener('click', () => {
             this.els.resultModal.classList.add('hidden');
             this.playOptimalReplay();
@@ -702,8 +653,9 @@ const Game = {
         this.els.btnHelp.addEventListener('click', () => this.els.helpModal.classList.remove('hidden'));
         this.els.btnCloseHelp.addEventListener('click', closeHelp);
         this.els.btnCloseHelpBottom.addEventListener('click', closeHelp);
+        this.els.helpModal.addEventListener('click', (e) => { if (e.target === this.els.helpModal) closeHelp(); });
 
-        // Keyboard shortcuts for desktop speedcubers
+        // Keyboard shortcuts
         window.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
             if (e.code === 'Space') {
@@ -713,7 +665,6 @@ const Game = {
             }
             if (e.key === '+' || e.key === '=') { Cube3D.zoomBy(-0.12); return; }
             if (e.key === '-' || e.key === '_') { Cube3D.zoomBy(0.12); return; }
-
             if (!this.isMoveEntryMode()) return;
 
             if (e.key === 'Enter') {
@@ -734,7 +685,6 @@ const Game = {
                 return;
             }
 
-            // Allow typing ' or 2 right after a face letter (e.g., l + ' -> L', d + 2 -> D2)
             if ((this.state.phase === 'planning' || this.state.phase === 'blind-entry') && this.state.planMoves.length > 0) {
                 if (e.key === "'" || e.key === '2') {
                     e.preventDefault();
@@ -778,7 +728,7 @@ const Game = {
         if (this.lookaheadCtrl) this.lookaheadCtrl.stop();
 
         this.state.dailyActive = true;
-        this.state.dailyFormat = format; // 'plan' | 'blind15'
+        this.state.dailyFormat = format;
         this.state.dailyRound = 0;
         this.state.dailyResults = [];
         this.state.mode = format;
@@ -787,7 +737,7 @@ const Game = {
 
         this.syncSettingsUI();
         this.startNewPuzzle();
-        this.showToast(`📅 Daily Ranked (${format === 'blind15' ? 'WCA 15s Blind' : 'Plan & Submit'}) — Round 1/5!`, 'amber');
+        this.showToast(`Daily Ranked (${format === 'blind15' ? '15s Blind' : 'Plan & Submit'}) — Round 1/5`, 'neutral');
     },
 
     stopAllTimers() {
@@ -800,11 +750,11 @@ const Game = {
         const metrics = SkillStore.getSummaryMetrics();
 
         const modeNames = {
-            plan: '🧠 Plan',
-            blind15: '⏱️ 15s Blind',
-            colorOrder: st.colorSubMode === 'reflex' ? '⚡ Reflex' : '🎨 Relative',
-            scout: '🌈 CN Scout',
-            lookahead: '👀 Cross+1'
+            plan: 'Plan',
+            blind15: '15s Blind',
+            colorOrder: st.colorSubMode === 'reflex' ? 'Reflex' : 'Relative',
+            scout: 'CN Scout',
+            lookahead: 'Cross + 1'
         };
         const levelShort = {
             '2-3': 'Lv 1',
@@ -814,17 +764,17 @@ const Game = {
             '7-8': 'Lv 5'
         };
         const modeDescs = {
-            plan: 'Plan & Submit: Pick your Front color, queue your full cross plan (2/3/4 edges), and tap Submit to verify!',
-            blind15: 'WCA 15s Blind: Inspect under a real 15-second clock (8s & 12s alerts), then enter your memorized cross blind.',
+            plan: 'Choose your Front face, visualize the full cross sequence, queue moves, and submit to verify.',
+            blind15: 'Inspect under a 15-second WCA clock with 8s and 12s warnings, then enter your memorized plan blind.',
             colorOrder: st.colorSubMode === 'reflex'
-                ? 'Color Reflex: Rapid-fire 10-round quiz to lock in WCA adjacent & opposite colors.'
-                : 'Hidden Centers (3D): Side centers are blank gray — solve the cross in pure relative color order!',
-            scout: 'Best Cross Scout: Scan a real 20-move scramble and spot the shortest cross color.',
-            lookahead: 'Cross + 1 Tracker: Track the glowing neon F2L corner through the cross moves and predict its landing slot!'
+                ? 'Rapid 10-round WCA color-scheme speed drill.'
+                : 'Side centers are hidden — build the 4 cross edges in pure relative color order.',
+            scout: 'Scan a 20-move full-cube scramble and identify the shortest cross color.',
+            lookahead: 'Track the highlighted F2L corner through the cross solution and predict its landing slot.'
         };
 
         if (st.dailyActive) {
-            this.els.headerModePill.textContent = `📅 Daily ${st.dailyRound + 1}/5`;
+            this.els.headerModePill.textContent = `Daily ${st.dailyRound + 1}/5`;
         } else if (st.mode === 'scout' || (st.mode === 'colorOrder' && st.colorSubMode === 'reflex')) {
             this.els.headerModePill.textContent = modeNames[st.mode];
         } else {
@@ -834,56 +784,42 @@ const Game = {
         this.els.desktopModeDesc.textContent = modeDescs[st.mode];
 
         const diffDisabled = st.dailyActive || st.mode === 'scout' || (st.mode === 'colorOrder' && st.colorSubMode === 'reflex');
-        this.els.difficultyWrapper.classList.toggle('opacity-40', diffDisabled);
+        this.els.difficultyWrapper.style.opacity = diffDisabled ? '0.45' : '1';
         this.els.selectDifficulty.disabled = diffDisabled;
 
-        // Daily button status
+        // Daily header button state
+        this.els.btnDailyRun.classList.remove('is-daily-active', 'is-daily-done');
         if (st.dailyActive) {
             this.els.dailyBtnLabel.textContent = `${st.dailyRound + 1}/5`;
-            this.els.btnDailyRun.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold flex items-center gap-1 shadow-md shadow-amber-500/30 transition-colors';
+            this.els.btnDailyRun.classList.add('is-daily-active');
         } else if (metrics.todayDaily) {
-            this.els.dailyBtnLabel.textContent = 'Daily ✓';
-            this.els.btnDailyRun.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-emerald-300 text-xs font-extrabold flex items-center gap-1 transition-colors';
+            this.els.dailyBtnLabel.textContent = 'Daily';
+            this.els.btnDailyRun.classList.add('is-daily-done');
         } else {
             this.els.dailyBtnLabel.textContent = 'Daily';
-            this.els.btnDailyRun.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-xs font-extrabold flex items-center gap-1 transition-colors';
         }
 
-        // Stats display
-        this.els.statStreak.textContent = `${metrics.streak}🔥`;
-        this.els.statStreakSheet.textContent = `${metrics.streak}🔥`;
+        // Stats
+        this.els.statStreak.textContent = String(metrics.streak);
+        this.els.statStreakSheet.textContent = String(metrics.streak);
         this.els.statSolved.textContent = String(metrics.solved);
         this.els.statAvgEff.textContent = metrics.globalAvgEff !== null ? `${metrics.globalAvgEff}%` : '--';
 
-        // Highlight active mode tabs
+        // Active mode tabs
         document.querySelectorAll('.desktop-mode-tab').forEach((btn) => {
-            const active = btn.dataset.mode === st.mode && !st.dailyActive;
-            btn.className = active
-                ? 'desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition-all'
-                : 'desktop-mode-tab px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+            btn.classList.toggle('is-active', btn.dataset.mode === st.mode && !st.dailyActive);
         });
-
         document.querySelectorAll('.sheet-mode-btn').forEach((btn) => {
-            const active = btn.dataset.mode === st.mode && !st.dailyActive;
-            const spanCls = btn.dataset.mode === 'plan' ? 'col-span-2 ' : '';
-            btn.className = active
-                ? `sheet-mode-btn ${spanCls}p-2.5 rounded-2xl border border-cyan-400/80 bg-cyan-500/15 text-left transition-all`
-                : `sheet-mode-btn ${spanCls}p-2.5 rounded-2xl border border-slate-800 bg-slate-950/70 hover:bg-slate-800/70 text-left transition-all`;
+            btn.classList.toggle('is-active', btn.dataset.mode === st.mode && !st.dailyActive);
         });
 
-        // Toggle buttons in Settings Sheet
-        const setToggleStyle = (el, on) => {
-            if (!el) return;
-            el.className = on
-                ? 'py-2.5 px-2 rounded-xl text-xs font-bold border border-cyan-400/70 bg-cyan-500/15 text-cyan-200 transition-all flex flex-col items-center gap-1'
-                : 'py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-800 bg-slate-950/70 text-slate-400 transition-all flex flex-col items-center gap-1';
-        };
-        setToggleStyle(this.els.btnFocusToggle, st.focusMode);
-        setToggleStyle(this.els.btnLabelsToggle, st.showLabels);
-        setToggleStyle(this.els.btnSwipeToggle, st.swipeToTurn);
-        setToggleStyle(this.els.btnSoundToggle, st.soundOn);
-        if (this.els.soundEmoji) {
-            this.els.soundEmoji.textContent = st.soundOn ? '🔊' : '🔇';
+        // Toggle tiles
+        this.els.btnFocusToggle.classList.toggle('is-on', st.focusMode);
+        this.els.btnLabelsToggle.classList.toggle('is-on', st.showLabels);
+        this.els.btnSwipeToggle.classList.toggle('is-on', st.swipeToTurn);
+        this.els.btnSoundToggle.classList.toggle('is-on', st.soundOn);
+        if (this.els.soundIconSlot) {
+            this.els.soundIconSlot.innerHTML = st.soundOn ? Icons.volumeOn(16) : Icons.volumeOff(16);
         }
 
         this.renderModeSubbar();
@@ -896,15 +832,14 @@ const Game = {
         el.innerHTML = '';
 
         if (st.dailyActive) {
-            const fmtName = st.dailyFormat === 'blind15' ? '⏱️ WCA 15s Blind' : '🧠 Plan & Submit';
+            const fmtName = st.dailyFormat === 'blind15' ? '15s Blind' : 'Plan & Submit';
             el.innerHTML = `
-                <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
-                    <span>📅 Daily Ranked · #${st.dailyRound + 1}/5</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 font-bold">${fmtName}</span>
+                <div class="row-gap" style="font-size:12px;font-weight:700;">
+                    <span class="text-amber">Daily #${st.dailyRound + 1}/5</span>
+                    <span class="text-muted">·</span>
+                    <span class="text-sec">${fmtName}</span>
                 </div>
-                <button id="btn-exit-daily" type="button" class="text-[11px] font-bold text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-900 border border-slate-800">
-                    Exit Daily
-                </button>
+                <button id="btn-exit-daily" type="button" class="btn-ghost" style="height:26px;font-size:11px;">Exit Daily</button>
             `;
             el.querySelector('#btn-exit-daily').addEventListener('click', () => {
                 st.dailyActive = false;
@@ -915,21 +850,15 @@ const Game = {
         }
 
         if (st.mode === 'plan') {
-            const edgeBtns = [2, 3, 4].map((cnt) => {
-                const active = st.edgeCount === cnt;
-                return `<button type="button" data-edge-cnt="${cnt}" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all ${active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">${cnt} Edges</button>`;
-            }).join('');
-
-            const hintCls = st.guidedHints
-                ? 'px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 transition-all'
-                : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-900/90 border border-slate-700/80 text-slate-400 hover:text-white transition-all';
+            const edgeBtns = [2, 3, 4].map((cnt) => `
+                <button type="button" data-edge-cnt="${cnt}" class="seg-btn ${st.edgeCount === cnt ? 'is-active' : ''}">${cnt} Edges</button>
+            `).join('');
 
             el.innerHTML = `
-                <div class="inline-flex bg-slate-950/90 border border-slate-800 rounded-xl p-0.5">
-                    ${edgeBtns}
-                </div>
-                <button id="btn-toggle-hints" type="button" class="${hintCls}">
-                    💡 Hints ${st.guidedHints ? 'ON' : 'OFF'}
+                <div class="seg-control">${edgeBtns}</div>
+                <button id="btn-toggle-hints" type="button" class="subtle-toggle ${st.guidedHints ? 'is-on' : ''}">
+                    ${Icons.sparkles(13)}
+                    <span>Hints</span>
                 </button>
             `;
 
@@ -956,10 +885,9 @@ const Game = {
 
         if (st.mode === 'blind15') {
             el.innerHTML = `
-                <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
-                    <span>⏱️ WCA 15s Inspection</span>
-                    <span class="text-slate-500">·</span>
-                    <span class="text-slate-400">8s &amp; 12s alerts → Blind entry</span>
+                <div class="row-gap" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                    ${Icons.timer(14)}
+                    <span>WCA 15s Inspection · 8s &amp; 12s Alerts</span>
                 </div>
             `;
             return;
@@ -968,13 +896,9 @@ const Game = {
         if (st.mode === 'colorOrder') {
             const isHidden = st.colorSubMode === 'hidden';
             el.innerHTML = `
-                <div class="w-full grid grid-cols-2 bg-slate-950/90 border border-slate-800 rounded-xl p-0.5 gap-1">
-                    <button type="button" data-color-sub="hidden" class="py-1.5 rounded-lg text-xs font-extrabold transition-all ${isHidden ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}">
-                        🧩 Hidden Centers (3D)
-                    </button>
-                    <button type="button" data-color-sub="reflex" class="py-1.5 rounded-lg text-xs font-extrabold transition-all ${!isHidden ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'}">
-                        ⚡ Color Reflex (10x)
-                    </button>
+                <div class="seg-control seg-control-full">
+                    <button type="button" data-color-sub="hidden" class="seg-btn ${isHidden ? 'is-active' : ''}">Hidden Centers (3D)</button>
+                    <button type="button" data-color-sub="reflex" class="seg-btn ${!isHidden ? 'is-active' : ''}">Color Reflex (10x)</button>
                 </div>
             `;
             el.querySelectorAll('[data-color-sub]').forEach((btn) => {
@@ -992,8 +916,9 @@ const Game = {
 
         if (st.mode === 'scout') {
             el.innerHTML = `
-                <div class="text-[11px] font-bold text-cyan-300">
-                    🌈 Full 20-move scramble — scan all sides &amp; spot the shortest cross!
+                <div class="row-gap" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                    ${Icons.compass(14)}
+                    <span>20-Move Full-Cube CN Scouting</span>
                 </div>
             `;
             return;
@@ -1001,8 +926,9 @@ const Game = {
 
         if (st.mode === 'lookahead') {
             el.innerHTML = `
-                <div class="text-[11px] font-bold text-fuchsia-300">
-                    👀 Track the glowing neon F2L corner through the cross moves below!
+                <div class="row-gap" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                    ${Icons.crosshair(14)}
+                    <span>Cross + 1 F2L Corner Lookahead</span>
                 </div>
             `;
         }
@@ -1018,21 +944,17 @@ const Game = {
         this.els.keypadWrapper.classList.toggle('hidden', !isMoveMode || st.padCollapsed);
         this.els.bottomThumbBar.classList.toggle('hidden', !isMoveMode);
 
-        // Front color bar: shown in Plan, WCA 15s Blind, and Cross+1 (hidden in Hidden Centers, Reflex, Scout)
         const showFrontBar = st.mode === 'plan' || st.mode === 'blind15' || st.mode === 'lookahead';
         this.els.frontColorBar.classList.toggle('hidden', !showFrontBar);
 
         this.els.customModePanel.classList.toggle('hidden', !isCustomPanel);
-        this.els.customModePanel.classList.toggle('flex', isCustomPanel);
 
-        // X-Ray & HTM counter visibility
         const showXray = !isReflex && st.mode !== 'scout';
         this.els.btnXrayPeek.classList.toggle('hidden', !showXray);
         this.els.htmWrap.classList.toggle('hidden', !isMoveMode);
         this.els.wcaProgressWrap.classList.toggle('hidden', st.mode !== 'blind15');
         this.els.goalPill.classList.toggle('hidden', isReflex);
 
-        // Retry button label
         if (this.els.retryBtnLabel) {
             this.els.retryBtnLabel.textContent = st.mode === 'blind15' ? 'Restart' : 'Clear';
         }
@@ -1109,7 +1031,6 @@ const Game = {
 
         const st = this.state;
 
-        // Dispatch to specialized sub-controllers
         if (st.mode === 'colorOrder' && st.colorSubMode === 'reflex') {
             this.syncDockVisibility();
             this.reflexCtrl.start(st.colorPref);
@@ -1118,21 +1039,18 @@ const Game = {
 
         if (st.mode === 'scout') {
             this.syncDockVisibility();
-            const preferDual = st.colorPref === 'dual';
-            this.scoutCtrl.start(preferDual);
+            this.scoutCtrl.start(st.colorPref === 'dual');
             return;
         }
 
         if (st.mode === 'lookahead') {
             this.syncDockVisibility();
             const crossColor = this.chooseCrossColor();
-            const rawDepth = this.chooseDepth();
-            const cappedDepth = Math.max(2, Math.min(5, rawDepth));
+            const cappedDepth = Math.max(2, Math.min(5, this.chooseDepth()));
             this.lookaheadCtrl.start({ crossColor, depth: cappedDepth, yRot: st.yRot });
             return;
         }
 
-        // Standard 3D Move-Entry Modes: Plan & Submit, WCA 15s Blind, Hidden Centers
         let rng = Math.random;
         if (st.dailyActive) {
             rng = mulberry32(getTodaySeed() * 31 + st.dailyRound * 997);
@@ -1157,9 +1075,7 @@ const Game = {
         st.puzzleAttempted = false;
         st.phase = st.mode === 'blind15' ? 'wca-inspect' : 'planning';
 
-        if (relativeOnly) {
-            st.yRot = 0;
-        }
+        if (relativeOnly) st.yRot = 0;
 
         Cube3D.crossColor = st.activeCrossColor;
         Cube3D.yRot = st.yRot;
@@ -1272,8 +1188,8 @@ const Game = {
 
         this.els.wcaProgressWrap.classList.remove('hidden');
         this.els.wcaProgressBar.style.width = '100%';
-        this.els.wcaProgressBar.className = 'h-full bg-emerald-400 transition-colors duration-200';
-        this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-emerald-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
+        this.els.wcaProgressBar.style.backgroundColor = 'var(--accent-emerald)';
+        this.els.timerDisplay.className = 'timer-value text-emerald';
 
         const tick = (now) => {
             if (st.mode !== 'blind15' || st.phase !== 'wca-inspect') return;
@@ -1287,17 +1203,17 @@ const Game = {
             if (elapsed >= 8000 && !st.wcaWarned8) {
                 st.wcaWarned8 = true;
                 SoundFX.playWarning(8);
-                this.els.wcaProgressBar.className = 'h-full bg-amber-400 transition-colors duration-200';
-                this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-amber-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
-                this.showToast('⏱️ 8 SECONDS!', 'amber');
+                this.els.wcaProgressBar.style.backgroundColor = 'var(--accent-amber)';
+                this.els.timerDisplay.className = 'timer-value text-amber';
+                this.showToast('8 seconds elapsed', 'amber');
             }
 
             if (elapsed >= 12000 && !st.wcaWarned12) {
                 st.wcaWarned12 = true;
                 SoundFX.playWarning(12);
-                this.els.wcaProgressBar.className = 'h-full bg-rose-500 transition-colors duration-200';
-                this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-rose-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
-                this.showToast('🚨 12 SECONDS!', 'amber');
+                this.els.wcaProgressBar.style.backgroundColor = 'var(--accent-rose)';
+                this.els.timerDisplay.className = 'timer-value text-rose';
+                this.showToast('12 seconds elapsed', 'amber');
             }
 
             if (remaining <= 0) {
@@ -1336,16 +1252,16 @@ const Game = {
 
         if (fromTimeout) {
             SoundFX.playWarning(15);
-            this.showToast('🙈 15s Up! Stickers hidden — enter your plan!', 'amber');
+            this.showToast('15s complete — enter your memorized cross', 'amber');
         } else {
             SoundFX.playTurn(false);
         }
 
         this.els.wcaProgressBar.style.width = '0%';
-        this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
+        this.els.timerDisplay.className = 'timer-value';
         this.els.timerDisplay.textContent = `${(st.wcaInspectMs / 1000).toFixed(2)}s`;
 
-        this.els.centerBannerInner.textContent = '🙈 BLIND ENTRY — ENTER MEMORIZED PLAN & SUBMIT';
+        this.els.centerBannerInner.textContent = 'BLIND ENTRY — ENTER MEMORIZED PLAN';
         this.els.centerBanner.classList.remove('hidden');
 
         this.renderModeActionBar();
@@ -1353,11 +1269,11 @@ const Game = {
     },
 
     // =========================================================================
-    // MOVE INPUT, HINTS & PLAN EXECUTION
+    // MOVE INPUT, HINTS & EXECUTION
     // =========================================================================
 
     isLockedForSwipe() {
-        return true; // All v2 cognitive modes use Plan & Submit / specialized drills (drag orbits cube cleanly)
+        return true;
     },
 
     executeCanonicalSwipe(canonMoveId) {
@@ -1366,7 +1282,6 @@ const Game = {
         this.executeUserMove(viewMoveId);
     },
 
-    // Compute the exact canonical cross state after applying all currently queued planMoves
     getPlannedCanonicalState() {
         const st = this.state;
         const edgeCount = this.getActiveEdgeCount();
@@ -1383,7 +1298,6 @@ const Game = {
         if (!this.isMoveEntryMode()) return;
         if (st.phase === 'replaying' || st.phase === 'executing' || st.phase === 'solved') return;
 
-        // In WCA 15s Blind, typing a move during inspection immediately drops the blindfold!
         if (st.mode === 'blind15' && st.phase === 'wca-inspect') {
             this.enterBlindPhase(false);
         }
@@ -1398,7 +1312,7 @@ const Game = {
         }
 
         if (st.planMoves.length >= 20) {
-            this.showToast('Max 20 moves per plan — try simplifying!', 'amber');
+            this.showToast('Max 20 moves per plan', 'amber');
             return;
         }
 
@@ -1432,7 +1346,7 @@ const Game = {
         if (!this.isMoveEntryMode()) return;
         if (st.phase !== 'planning' && st.phase !== 'blind-entry') return;
         if (st.planMoves.length === 0) {
-            this.showToast('Enter your planned moves first!', 'amber');
+            this.showToast('Queue your planned moves first', 'amber');
             return;
         }
 
@@ -1445,7 +1359,6 @@ const Game = {
         const edgeCount = this.getActiveEdgeCount();
         const isHidden = this.isHiddenCentersActive();
 
-        // Uncover stickers / side centers so the player watches their plan execute live!
         Cube3D.blindHidden = false;
         Cube3D.hiddenSideCenters = false;
         Cube3D.resetSolved();
@@ -1455,8 +1368,8 @@ const Game = {
 
         const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
         this.els.centerBannerInner.textContent = isHidden
-            ? '🎨 REVEALING CENTERS & RUNNING PLAN...'
-            : `▶ RUNNING PLAN (Front: ${frontName})`;
+            ? 'REVEALING CENTERS · EXECUTING PLAN'
+            : `EXECUTING PLAN · ${frontName.toUpperCase()} FRONT`;
         this.els.centerBanner.classList.remove('hidden');
         this.renderModeActionBar();
         this.updateHUD();
@@ -1501,10 +1414,9 @@ const Game = {
                 if (alignMove === null) {
                     this.handleSolved({ moves, directAligned: true, firstTry });
                 } else {
-                    // Valid Relative Cross! Auto-animate the final D alignment so the user sees it snap into place!
                     const alignName = MOVES[alignMove].name;
-                    this.els.centerBannerInner.textContent = `✨ VALID RELATIVE CROSS! Aligning with ${alignName}`;
-                    this.showToast(`✨ Valid Relative Cross! Auto-aligning with ${alignName}`, 'emerald');
+                    this.els.centerBannerInner.textContent = `VALID RELATIVE CROSS · ALIGNING ${alignName}`;
+                    this.showToast(`Valid relative order — aligning with ${alignName}`, 'emerald');
                     setTimeout(() => {
                         if (st.phase !== 'executing') return;
                         SoundFX.playTurn(MOVES[alignMove].quarters === 2);
@@ -1539,7 +1451,6 @@ const Game = {
             return;
         }
 
-        // Missed! Record blind15 miss honestly on first try
         if (st.mode === 'blind15' && firstTry) {
             const simplified = simplifyMoves(moves);
             SkillStore.recordBlind15Attempt({
@@ -1555,7 +1466,6 @@ const Game = {
             this.syncSettingsUI();
         }
 
-        // If Daily Ranked 15s Blind missed, record round as missed so user can still advance through all 5 rounds
         const aligned = edgeCount === 4 && CrossSolver.isRelativeCrossAligned(st.currentCrossState);
         this.handleMissedPlan(rem, aligned);
     },
@@ -1564,15 +1474,15 @@ const Game = {
         const st = this.state;
         st.phase = 'plan-missed';
         this.els.centerBannerInner.textContent = isRelativeAligned
-            ? '🤏 SO CLOSE! Off by 1 D-turn — tap Edit Plan'
-            : `❌ MISSED (${rem} move${rem > 1 ? 's' : ''} left) — tap Edit Plan`;
+            ? 'OFF BY 1 D-TURN · TAP EDIT TO ADJUST'
+            : `${rem} MOVE${rem > 1 ? 'S' : ''} REMAINING · TAP EDIT`;
         this.els.centerBanner.classList.remove('hidden');
         this.renderModeActionBar();
         this.updateHUD();
         this.showToast(
             isRelativeAligned
-                ? "Almost! Add D, D' or D2 at the end!"
-                : `${rem} move${rem > 1 ? 's' : ''} left — check the cube & Edit Plan!`,
+                ? "Almost — finish with D, D', or D2"
+                : `${rem} move${rem > 1 ? 's' : ''} remaining`,
             'amber'
         );
     },
@@ -1586,7 +1496,7 @@ const Game = {
         const plannedState = this.getPlannedCanonicalState();
         const sol = CrossSolver.solve(plannedState, edgeCount);
         if (sol.length === 0) {
-            this.showToast('✅ Your queued plan already solves the cross — tap Submit!', 'emerald');
+            this.showToast('Queued plan solves the cross — ready to Submit', 'emerald');
             return;
         }
 
@@ -1600,7 +1510,7 @@ const Game = {
 
         Cube3D.highlightFace(move.face, 0x10b981);
         SoundFX.playHint();
-        this.showToast(`💡 Next optimal move: ${move.name} (${FACE_LABELS[move.face]})`, 'emerald');
+        this.showToast(`Next optimal move: ${move.name} (${FACE_LABELS[move.face]})`, 'emerald');
     },
 
     clearHint() {
@@ -1642,8 +1552,8 @@ const Game = {
             .map((id) => MOVES[canonicalMoveToView(id, st.yRot)].name)
             .join(' ');
         const labelPrefix = this.isHiddenCentersActive()
-            ? '🎬 BEST RELATIVE'
-            : `🎬 BEST (${COLOR_DISPLAY_NAME[this.getViewFaceColor('F')]} F)`;
+            ? 'OPTIMAL RELATIVE'
+            : `OPTIMAL (${COLOR_DISPLAY_NAME[this.getViewFaceColor('F')].toUpperCase()} F)`;
         this.els.centerBannerInner.textContent = `${labelPrefix}: ${optViewText}`;
         this.els.centerBanner.classList.remove('hidden');
 
@@ -1658,7 +1568,7 @@ const Game = {
                         st.phase = prevPhase === 'solved' ? 'solved' : 'planning';
                         this.retryCurrentPuzzle();
                     }
-                }, 1250);
+                }, 1200);
                 return;
             }
             const mId = optCanonMoves[idx++];
@@ -1687,7 +1597,6 @@ const Game = {
         const isPerfect = yourCount <= optCount;
         const timeMs = st.mode === 'blind15' ? st.wcaInspectMs : st.elapsedMs;
 
-        // Record into SkillStore
         if (st.mode === 'blind15') {
             if (firstTry) {
                 SkillStore.recordBlind15Attempt({
@@ -1730,34 +1639,33 @@ const Game = {
         SoundFX.playSolved(isPerfect);
         this.spawnConfetti();
 
-        // Result Modal messaging
         if (this.isHiddenCentersActive()) {
-            this.els.resBadge.textContent = directAligned ? '🎯 DIRECT RELATIVE MATCH!' : '🎨 VALID RELATIVE CROSS!';
-            this.els.resBadge.className = 'px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-            this.els.resTitle.textContent = isPerfect ? 'Optimal Color Order!' : 'Relative Cross Built!';
+            this.els.resBadge.textContent = directAligned ? 'DIRECT RELATIVE MATCH' : 'VALID RELATIVE CROSS';
+            this.els.resBadge.className = 'status-badge emerald';
+            this.els.resTitle.textContent = isPerfect ? 'Optimal Color Order' : 'Relative Cross Built';
             this.els.resSubtitle.textContent = directAligned
-                ? 'Your relative order matched the hidden centers dead-on!'
-                : `Correct relative order — auto-aligned with ${alignMoveName}!`;
+                ? 'Relative order matched the hidden centers directly.'
+                : `Correct relative order — aligned with ${alignMoveName}.`;
         } else if (st.mode === 'blind15') {
-            this.els.resBadge.textContent = firstTry ? '🙈 CLEAN 15s BLIND SOLVE!' : '✅ BLIND SOLVED!';
-            this.els.resBadge.className = 'px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-            this.els.resTitle.textContent = isPerfect ? 'Optimal Blind Cross!' : 'Blind Execution Nailed!';
-            this.els.resSubtitle.textContent = `Inspected in ${(st.wcaInspectMs / 1000).toFixed(2)}s and executed blind from memory!`;
+            this.els.resBadge.textContent = firstTry ? 'CLEAN 15S BLIND' : 'BLIND SOLVED';
+            this.els.resBadge.className = 'status-badge emerald';
+            this.els.resTitle.textContent = isPerfect ? 'Optimal Blind Cross' : 'Blind Execution Clean';
+            this.els.resSubtitle.textContent = `Inspected in ${(st.wcaInspectMs / 1000).toFixed(2)}s and executed from memory.`;
         } else if (isPerfect) {
-            this.els.resBadge.textContent = '🏆 OPTIMAL PAR!';
-            this.els.resBadge.className = 'px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-            this.els.resTitle.textContent = 'Perfect Cross!';
-            this.els.resSubtitle.textContent = 'Matched the shortest mathematically possible solution!';
+            this.els.resBadge.textContent = 'OPTIMAL PAR';
+            this.els.resBadge.className = 'status-badge emerald';
+            this.els.resTitle.textContent = 'Perfect Cross';
+            this.els.resSubtitle.textContent = 'Matched the shortest mathematically possible solution.';
         } else if (yourCount <= optCount + 2) {
-            this.els.resBadge.textContent = `⚡ ${eff}% EFFICIENCY`;
-            this.els.resBadge.className = 'px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/40';
-            this.els.resTitle.textContent = 'Great Cross!';
-            this.els.resSubtitle.textContent = `Just ${yourCount - optCount} move${yourCount - optCount > 1 ? 's' : ''} above optimal par.`;
+            this.els.resBadge.textContent = `${eff}% EFFICIENCY`;
+            this.els.resBadge.className = 'status-badge neutral';
+            this.els.resTitle.textContent = 'Clean Cross';
+            this.els.resSubtitle.textContent = `${yourCount - optCount} move${yourCount - optCount > 1 ? 's' : ''} above optimal par.`;
         } else {
-            this.els.resBadge.textContent = `✅ SOLVED (${eff}%)`;
-            this.els.resBadge.className = 'px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40';
-            this.els.resTitle.textContent = 'Cross Complete!';
-            this.els.resSubtitle.textContent = 'Tap Watch Best to see a shorter edge chain!';
+            this.els.resBadge.textContent = `SOLVED · ${eff}%`;
+            this.els.resBadge.className = 'status-badge amber';
+            this.els.resTitle.textContent = 'Cross Complete';
+            this.els.resSubtitle.textContent = 'Watch Best to inspect a tighter edge chain.';
         }
 
         this.els.resYourMoves.textContent = String(yourCount);
@@ -1768,17 +1676,16 @@ const Game = {
         const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
         this.els.resYourLabel.textContent = this.isHiddenCentersActive()
             ? 'Your Relative Plan'
-            : `Your Plan (Front: ${frontName})`;
+            : `Your Plan (${frontName} Front)`;
         this.els.resOptLabel.textContent = this.isHiddenCentersActive()
             ? `Optimal Relative (${optCount} moves)`
-            : `Optimal (Front: ${frontName} · ${optCount} moves)`;
+            : `Optimal (${frontName} Front · ${optCount} moves)`;
 
         this.els.resYourSeq.textContent = simplified.map((id) => MOVES[id].name).join(' ') || '—';
         this.els.resOptSeq.textContent = st.optimalSolution
             .map((id) => MOVES[canonicalMoveToView(id, st.yRot)].name)
             .join(' ');
 
-        // Daily Ranked 5-puzzle summary
         if (st.dailyActive) {
             st.dailyResults.push({
                 moves: yourCount,
@@ -1806,14 +1713,14 @@ const Game = {
 
                 this.els.dailySummaryStats.textContent = `${cleanCount}/5 Clean · ${perfectCount} Optimal · ${avgEff}% Eff · ${(totalTimeMs / 1000).toFixed(1)}s`;
                 this.els.dailySummaryBox.classList.remove('hidden');
-                this.els.btnModalNext.textContent = 'Finish Daily Run →';
+                this.els.btnModalNext.textContent = 'Finish Daily';
             } else {
                 this.els.dailySummaryBox.classList.add('hidden');
-                this.els.btnModalNext.textContent = `Daily Round ${st.dailyRound + 2}/5 →`;
+                this.els.btnModalNext.textContent = `Round ${st.dailyRound + 2}/5`;
             }
         } else {
             this.els.dailySummaryBox.classList.add('hidden');
-            this.els.btnModalNext.textContent = 'Next Cross →';
+            this.els.btnModalNext.textContent = 'Next Cross';
         }
 
         setTimeout(() => {
@@ -1830,8 +1737,9 @@ const Game = {
 
         if (st.mode === 'blind15' && st.phase === 'wca-inspect') {
             const btn = document.createElement('button');
-            btn.className = 'action-btn-amber px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-950 flex items-center gap-1';
-            btn.innerHTML = '<span>🙈</span><span>Ready</span>';
+            btn.type = 'button';
+            btn.className = 'btn-amber';
+            btn.innerHTML = `${Icons.eyeOff(13)}<span>Ready</span>`;
             btn.addEventListener('click', () => this.enterBlindPhase(false));
             bar.appendChild(btn);
             return;
@@ -1839,32 +1747,34 @@ const Game = {
 
         if (st.phase === 'plan-missed') {
             const btn = document.createElement('button');
-            btn.className = 'action-btn-amber px-3 py-1.5 rounded-xl text-xs font-bold text-slate-950 flex items-center gap-1';
-            btn.innerHTML = '<span>✏️</span><span>Edit Plan</span>';
+            btn.type = 'button';
+            btn.className = 'btn-amber';
+            btn.innerHTML = `${Icons.edit(13)}<span>Edit</span>`;
             btn.addEventListener('click', () => this.editPlanAfterMiss(false));
             bar.appendChild(btn);
             return;
         }
 
-        // Optional Guided Hint button in Plan & Submit
         if (st.mode === 'plan' && st.guidedHints && !st.dailyActive && st.phase === 'planning') {
             const hintBtn = document.createElement('button');
-            hintBtn.className = 'move-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300 flex items-center gap-1';
-            hintBtn.innerHTML = '<span>💡</span>';
-            hintBtn.title = 'Show next optimal move from current plan';
+            hintBtn.type = 'button';
+            hintBtn.className = 'btn-ghost';
+            hintBtn.style.width = '32px';
+            hintBtn.style.padding = '0';
+            hintBtn.innerHTML = Icons.sparkles(14);
+            hintBtn.title = 'Next optimal move from current plan';
             hintBtn.addEventListener('click', () => this.triggerHint());
             bar.appendChild(hintBtn);
         }
 
         const hasMoves = st.planMoves.length > 0 && (st.phase === 'planning' || st.phase === 'blind-entry');
         const btn = document.createElement('button');
-        btn.className = hasMoves
-            ? 'action-btn-emerald px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1'
-            : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 border border-slate-700/70 text-slate-400 flex items-center gap-1';
+        btn.type = 'button';
+        btn.className = hasMoves ? 'btn-primary' : 'btn-ghost';
         btn.disabled = !hasMoves;
         btn.innerHTML = st.mode === 'blind15' || this.isHiddenCentersActive()
-            ? '<span>▶</span><span>Reveal</span>'
-            : '<span>▶</span><span>Submit</span>';
+            ? `${Icons.play(11)}<span>Reveal</span>`
+            : `${Icons.play(11)}<span>Submit</span>`;
         btn.addEventListener('click', () => this.submitPlan());
         bar.appendChild(btn);
     },
@@ -1877,19 +1787,18 @@ const Game = {
         const isHidden = this.isHiddenCentersActive();
 
         this.els.crossColorSwatch.style.backgroundColor = COLOR_CSS[st.activeCrossColor];
-        this.els.badgePar.textContent = isHidden ? `Rel Par ${st.optimalPar}` : `Par ${st.optimalPar}`;
+        this.els.badgePar.textContent = isHidden ? `REL PAR ${st.optimalPar}` : `PAR ${st.optimalPar}`;
 
-        // Extra badge: show live "Left X" when Guided Hints is ON, or "2/3 Edges" pill
         if (st.mode === 'plan' && st.guidedHints && !st.dailyActive) {
             const plannedState = st.phase === 'executing' ? st.currentCrossState : this.getPlannedCanonicalState();
             const rem = CrossSolver.getDistance(plannedState, edgeCount);
             this.els.badgeExtraSep.classList.remove('hidden');
             this.els.badgeExtraText.classList.remove('hidden');
-            this.els.badgeExtraText.textContent = `Left ${rem}`;
+            this.els.badgeExtraText.textContent = `LEFT ${rem}`;
         } else if (edgeCount < 4) {
             this.els.badgeExtraSep.classList.remove('hidden');
             this.els.badgeExtraText.classList.remove('hidden');
-            this.els.badgeExtraText.textContent = `${edgeCount} Edges`;
+            this.els.badgeExtraText.textContent = `${edgeCount} EDGES`;
         } else {
             this.els.badgeExtraSep.classList.add('hidden');
             this.els.badgeExtraText.classList.add('hidden');
@@ -1899,8 +1808,8 @@ const Game = {
 
         const phaseText = {
             planning: isHidden ? 'RELATIVE' : 'PLAN',
-            'wca-inspect': '15s INSPECT',
-            'blind-entry': 'BLIND ENTRY',
+            'wca-inspect': 'INSPECT',
+            'blind-entry': 'BLIND',
             executing: 'RUNNING',
             'plan-missed': 'MISSED',
             solved: 'SOLVED',
@@ -1908,7 +1817,6 @@ const Game = {
         };
         this.els.phaseLabel.textContent = phaseText[st.phase] || 'PLAN';
 
-        // Move sequence strip
         const strip = this.els.moveHistoryDisplay;
         if (st.planMoves.length === 0) {
             let prompt = '';
@@ -1922,25 +1830,20 @@ const Game = {
                 const frontName = COLOR_DISPLAY_NAME[this.getViewFaceColor('F')];
                 prompt = `${frontName} front · enter plan`;
             }
-            strip.innerHTML = `<span class="text-slate-500 font-sans text-[11px]">${prompt}</span>`;
+            strip.innerHTML = `<span class="plan-placeholder">${prompt}</span>`;
         } else {
             strip.innerHTML = '';
             st.planMoves.forEach((id, idx) => {
                 const chip = document.createElement('span');
                 const isActive = (st.phase === 'executing' && idx === st.executingIndex);
                 const isDone = (st.phase === 'executing' && idx < st.executingIndex);
-                chip.className = isActive
-                    ? 'px-1.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-extrabold text-xs scale-105 transition-all'
-                    : (isDone
-                        ? 'px-1.5 py-0.5 rounded-md bg-slate-800/90 text-emerald-300 font-bold text-xs'
-                        : 'px-1.5 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/80 text-cyan-300 font-bold text-xs');
+                chip.className = isActive ? 'move-token is-active' : (isDone ? 'move-token is-done' : 'move-token');
                 chip.textContent = MOVES[id].name;
                 strip.appendChild(chip);
             });
             strip.scrollLeft = strip.scrollWidth;
         }
 
-        // Relative cross D-alignment hint
         const showAlign = (
             !Cube3D.blindHidden &&
             edgeCount === 4 &&
@@ -1973,32 +1876,28 @@ const Game = {
         coords.forEach(([x, z]) => {
             const cell = gridData[`${x},${z}`];
             const tile = document.createElement('div');
-            tile.className = 'rounded-[4px] border transition-colors';
+            tile.style.borderRadius = '3px';
+            tile.style.border = '1px solid rgba(255,255,255,0.08)';
 
             if (cell && cell.isSolved) solvedEdges++;
 
             if (!cell || (Cube3D.blindHidden && !cell.isCenter)) {
-                tile.style.backgroundColor = '#172033';
-                tile.style.borderColor = 'rgba(148,163,184,0.18)';
+                tile.style.backgroundColor = '#18181d';
             } else if (cell.isNeonTarget) {
-                tile.style.backgroundColor = COLOR_CSS[cell.colorName] || '#e879f9';
-                tile.style.borderColor = '#e879f9';
-                tile.style.boxShadow = '0 0 6px rgba(232, 121, 249, 0.9)';
+                tile.style.backgroundColor = COLOR_CSS[cell.colorName] || '#fbbf24';
+                tile.style.borderColor = '#fbbf24';
+                tile.style.boxShadow = '0 0 6px rgba(251, 191, 36, 0.8)';
             } else if (cell.isCenter || cell.isCrossEdge || !Cube3D.focusMode) {
-                tile.style.backgroundColor = COLOR_CSS[cell.colorName] || '#1e293b';
-                tile.style.borderColor = cell.isSolved ? '#34d399' : 'rgba(15,23,42,0.5)';
-                if (cell.isSolved) {
-                    tile.style.boxShadow = '0 0 6px rgba(52, 211, 153, 0.75)';
-                }
+                tile.style.backgroundColor = COLOR_CSS[cell.colorName] || '#26262f';
+                tile.style.borderColor = cell.isSolved ? '#34d399' : 'rgba(0,0,0,0.45)';
             } else {
-                tile.style.backgroundColor = '#1e293b';
-                tile.style.borderColor = 'rgba(148,163,184,0.14)';
+                tile.style.backgroundColor = '#222229';
             }
             this.els.xrayGrid.appendChild(tile);
         });
 
         this.els.xrayProgress.textContent = Cube3D.blindHidden
-            ? 'D · 🙈'
+            ? 'D · BLIND'
             : `D · ${solvedEdges}/${edgeCount}`;
     },
 
@@ -2009,24 +1908,24 @@ const Game = {
     openDailyModal() {
         const dateKey = getTodayDateKey();
         const today = SkillStore.getTodayDailyRun();
-        this.els.dailyDateLabel.textContent = `${dateKey} (UTC) · Same 5 scrambles worldwide`;
+        this.els.dailyDateLabel.textContent = `${dateKey} (UTC) · Shared 5-scramble set`;
 
         if (today) {
-            const fmt = today.format === 'blind15' ? '⏱️ WCA 15s Blind' : '🧠 Plan & Submit';
+            const fmt = today.format === 'blind15' ? 'WCA 15s Blind' : 'Plan & Submit';
             this.els.dailyTodayStatus.innerHTML = `
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-emerald-300">✅ Today's Run Recorded</span>
-                    <span class="text-[10px] font-bold text-slate-400">${fmt}</span>
+                <div class="row-between">
+                    <span class="text-emerald" style="font-size:12px;font-weight:700;">Today's Run Recorded</span>
+                    <span class="text-muted" style="font-size:11px;font-weight:600;">${fmt}</span>
                 </div>
-                <div class="font-mono text-xs text-white font-bold mt-1.5">
+                <div class="mono" style="font-size:12px;font-weight:700;">
                     ${today.cleanCount}/${today.totalRounds} Clean · ${today.perfectCount} Optimal · ${today.avgEfficiency}% Eff · ${(today.totalTimeMs / 1000).toFixed(1)}s
                 </div>
-                <div class="text-[10px] text-slate-400 mt-1">You can re-run today's set anytime to practice or beat your score!</div>
+                <div class="text-muted" style="font-size:11px;">Run again anytime to beat your daily efficiency.</div>
             `;
         } else {
             this.els.dailyTodayStatus.innerHTML = `
-                <div class="font-bold text-amber-300">🔥 Today's Ranked Run Not Completed Yet</div>
-                <div class="text-[11px] text-slate-400 mt-1">Complete 5 escalating crosses (4 → 5 → 5 → 6 → 7 optimal moves) seeded identically for everyone today.</div>
+                <div style="font-size:12px;font-weight:700;">Not completed today</div>
+                <div class="text-sec" style="font-size:11px;line-height:1.45;">Complete 5 escalating crosses (4 → 5 → 5 → 6 → 7 optimal moves) deterministically seeded for everyone today.</div>
             `;
         }
 
@@ -2040,109 +1939,101 @@ const Game = {
 
     renderProfileModal() {
         const m = SkillStore.getSummaryMetrics();
+        const pl = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-        const renderSkillBar = (icon, title, valueText, subText, pct, barColor) => `
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex flex-col gap-1.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-white">${icon} ${title}</span>
-                    <span class="font-mono text-xs font-extrabold ${barColor.text}">${valueText}</span>
+        const renderSkillBar = (iconHtml, title, valueText, subText, pct, fillColor) => `
+            <div class="skill-bar-card">
+                <div class="skill-bar-head">
+                    <span class="row-gap" style="gap:7px;">${iconHtml}<span>${title}</span></span>
+                    <span class="mono" style="font-weight:700;color:${fillColor};">${valueText}</span>
                 </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div class="h-full ${barColor.bg} transition-all" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></div>
+                <div class="skill-track">
+                    <div class="skill-fill" style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${fillColor};"></div>
                 </div>
-                <div class="text-[10px] text-slate-400">${subText}</div>
+                <div class="text-muted" style="font-size:11px;">${subText}</div>
             </div>
         `;
 
-        const lvNames = [
-            ['2-3', 'Lv 1'],
-            ['4', 'Lv 2'],
-            ['5', 'Lv 3'],
-            ['6', 'Lv 4'],
-            ['7-8', 'Lv 5']
-        ];
+        const lvNames = [['2-3', 'Lv 1'], ['4', 'Lv 2'], ['5', 'Lv 3'], ['6', 'Lv 4'], ['7-8', 'Lv 5']];
         const lvPills = lvNames.map(([key, lbl]) => {
             const lv = m.planByLevel[key];
             const eff = lv && lv.solves > 0 ? `${Math.round(lv.effSum / lv.solves)}%` : '--';
             return `
-                <div class="bg-slate-900/90 border border-slate-800 rounded-xl py-1.5 px-1 text-center">
-                    <div class="text-[9px] font-bold text-slate-500">${lbl}</div>
-                    <div class="font-mono text-[11px] font-extrabold text-cyan-300">${eff}</div>
+                <div class="lv-pill">
+                    <div class="text-muted" style="font-size:9px;font-weight:700;">${lbl}</div>
+                    <div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${eff}</div>
                 </div>
             `;
         }).join('');
 
         const reflexSpeedPct = m.reflexAvgMs !== null ? Math.max(10, Math.min(100, Math.round((2500 - m.reflexAvgMs) / 20))) : 0;
 
-        const pl = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
         this.els.profileContent.innerHTML = `
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Total Solved</div>
-                    <div class="font-mono text-lg font-extrabold text-cyan-300">${m.solved}</div>
+            <div class="metric-grid-3">
+                <div class="metric-box">
+                    <div class="metric-label">Total Solved</div>
+                    <div class="metric-val">${m.solved}</div>
                 </div>
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Best Streak</div>
-                    <div class="font-mono text-lg font-extrabold text-amber-400">${m.bestStreak}🔥</div>
+                <div class="metric-box">
+                    <div class="metric-label">Best Streak</div>
+                    <div class="metric-val text-amber">${m.bestStreak}</div>
                 </div>
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5">
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Daily Runs</div>
-                    <div class="font-mono text-lg font-extrabold text-emerald-400">${m.dailyCount}</div>
+                <div class="metric-box">
+                    <div class="metric-label">Daily Runs</div>
+                    <div class="metric-val text-emerald">${m.dailyCount}</div>
                 </div>
             </div>
 
             ${renderSkillBar(
-                '🧠',
+                Icons.cube(14),
                 'Planning Efficiency',
                 m.avgPlanEff !== null ? `${m.avgPlanEff}%` : '--',
                 m.planSolves > 0 ? `${m.planSolves === 1 ? '1 planned cross' : `${m.planSolves} planned crosses`} across Levels 1–5` : 'Complete a Plan & Submit solve to track efficiency',
                 m.avgPlanEff || 0,
-                { bg: 'bg-cyan-400', text: 'text-cyan-300' }
+                '#f4f4f6'
             )}
 
-            <div class="grid grid-cols-5 gap-1.5 -mt-1">
-                ${lvPills}
-            </div>
+            <div class="lv-grid-5">${lvPills}</div>
 
             ${renderSkillBar(
-                '⏱️',
+                Icons.timer(14),
                 'WCA 15s Blind Accuracy',
                 m.blindAcc !== null ? `${m.blindAcc}%` : '--',
-                m.blindAttempts > 0 ? `${pl(m.blindAttempts, 'attempt')} · Avg inspect ${m.blindAvgInspect}s` : 'Try WCA 15s Blind to measure clean competition execution',
+                m.blindAttempts > 0 ? `${pl(m.blindAttempts, 'attempt')} · Avg inspect ${m.blindAvgInspect}s` : 'Complete a 15s Blind attempt to track first-try accuracy',
                 m.blindAcc || 0,
-                { bg: 'bg-amber-400', text: 'text-amber-300' }
+                '#fbbf24'
             )}
 
             ${renderSkillBar(
-                '🎨',
+                Icons.grid(14),
                 'Color Scheme Speed & Relative',
                 m.reflexAvgMs !== null ? `${m.reflexAvgMs}ms (${m.reflexAcc}%)` : (m.hiddenAcc !== null ? `${m.hiddenAcc}% Rel` : '--'),
                 `${pl(m.reflexQuestions, 'reflex question')} · ${pl(m.hiddenAttempts, 'Hidden Centers run')}${m.hiddenAcc !== null ? ` (${m.hiddenAcc}% valid)` : ''}`,
                 m.reflexAvgMs !== null ? reflexSpeedPct : (m.hiddenAcc || 0),
-                { bg: 'bg-emerald-400', text: 'text-emerald-300' }
+                '#34d399'
             )}
 
             ${renderSkillBar(
-                '🌈',
+                Icons.compass(14),
                 'CN Scouting Accuracy',
                 m.scoutAcc !== null ? `${m.scoutAcc}%` : '--',
-                m.scoutAttempts > 0 ? `${pl(m.scoutAttempts, 'scramble')} scouted for shortest cross` : 'Try Best Cross Scout (Dual / Full CN)',
+                m.scoutAttempts > 0 ? `${pl(m.scoutAttempts, 'scramble')} scouted for shortest cross` : 'Scout Dual or Full CN scrambles to build this metric',
                 m.scoutAcc || 0,
-                { bg: 'bg-blue-400', text: 'text-blue-300' }
+                '#38bdf8'
             )}
 
             ${renderSkillBar(
-                '👀',
-                'Cross + 1 Lookahead Accuracy',
+                Icons.crosshair(14),
+                'Cross + 1 Lookahead',
                 m.lookaheadAcc !== null ? `${m.lookaheadAcc}%` : '--',
-                m.lookaheadAttempts > 0 ? `${pl(m.lookaheadAttempts, 'neon F2L corner prediction')}` : 'Try Cross + 1 Tracker to eliminate cross→F2L pauses',
+                m.lookaheadAttempts > 0 ? `${pl(m.lookaheadAttempts, 'F2L corner prediction')}` : 'Track highlighted F2L corners to eliminate pauses',
                 m.lookaheadAcc || 0,
-                { bg: 'bg-fuchsia-400', text: 'text-fuchsia-300' }
+                '#fbbf24'
             )}
 
-            <div class="bg-blue-950/35 border border-blue-500/30 rounded-2xl p-3 text-[11px] text-blue-200/90 leading-relaxed">
-                <strong class="text-blue-300">☁️ Cloud Sync &amp; Global Leaderboard Ready:</strong> Your 5-skill profile &amp; Daily Runs are stored locally in v2 format, ready to connect directly to Supabase next!
+            <div class="seq-box" style="font-size:11px;color:var(--text-secondary);line-height:1.45;">
+                <strong style="color:var(--text-primary);">Cloud Sync Ready</strong>
+                <span>All 5 skill metrics &amp; Daily Runs are persisted locally in v2 schema, ready to connect to Supabase Auth &amp; Global Leaderboards.</span>
             </div>
         `;
     },
@@ -2154,7 +2045,7 @@ const Game = {
     startTimer() {
         this.stopTimer();
         this.state.timerStartMs = performance.now() - this.state.elapsedMs;
-        this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
+        this.els.timerDisplay.className = 'timer-value';
         const loop = (now) => {
             if (this.state.phase !== 'planning') return;
             this.state.elapsedMs = now - this.state.timerStartMs;
@@ -2171,43 +2062,32 @@ const Game = {
         }
         if (this.state.phase === 'planning' && this.state.elapsedMs === 0) {
             this.els.timerDisplay.textContent = '0.00s';
-            this.els.timerDisplay.className = 'font-mono text-lg sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] leading-none';
-        }
-    },
-
-    hideGestureWhisper() {
-        if (this.els.gestureWhisper) {
-            this.els.gestureWhisper.classList.add('opacity-0');
+            this.els.timerDisplay.className = 'timer-value';
         }
     },
 
     showToast(message, tone) {
         const toast = document.createElement('div');
-        const toneClasses = tone === 'emerald'
-            ? 'bg-emerald-950/95 border-emerald-400/60 text-emerald-200'
-            : (tone === 'amber'
-                ? 'bg-amber-950/95 border-amber-400/60 text-amber-200'
-                : 'bg-slate-900/95 border-cyan-400/50 text-cyan-200');
-        toast.className = `px-3.5 py-1.5 rounded-full border text-xs font-bold backdrop-blur-md shadow-xl transition-opacity duration-300 ${toneClasses}`;
+        toast.className = `studio-toast ${tone === 'emerald' ? 'emerald' : (tone === 'amber' ? 'amber' : '')}`;
         toast.textContent = message;
         this.els.toastContainer.appendChild(toast);
         setTimeout(() => {
-            toast.classList.add('opacity-0');
-            setTimeout(() => toast.remove(), 300);
-        }, 2200);
+            toast.classList.add('is-fading');
+            setTimeout(() => toast.remove(), 260);
+        }, 2100);
     },
 
     spawnConfetti() {
-        const colors = ['#38bdf8', '#34d399', '#facc15', '#f97316', '#f87171', '#ffffff'];
-        for (let i = 0; i < 28; i++) {
+        const colors = ['#f4f4f6', '#34d399', '#facc15', '#f97316', '#2563eb', '#dc2626'];
+        for (let i = 0; i < 26; i++) {
             const piece = document.createElement('div');
             piece.className = 'confetti-piece';
-            piece.style.left = `${10 + Math.random() * 80}%`;
-            piece.style.top = `${Math.random() * 20}%`;
+            piece.style.left = `${12 + Math.random() * 76}%`;
+            piece.style.top = `${Math.random() * 18}%`;
             piece.style.backgroundColor = colors[i % colors.length];
-            piece.style.animationDelay = `${Math.random() * 0.25}s`;
+            piece.style.animationDelay = `${Math.random() * 0.22}s`;
             this.els.confettiLayer.appendChild(piece);
-            setTimeout(() => piece.remove(), 1700);
+            setTimeout(() => piece.remove(), 1650);
         }
     }
 };

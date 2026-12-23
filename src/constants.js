@@ -3,16 +3,16 @@
 // =========================================================================
 
 export const COLOR_HEX = {
-    white:   0xf8fafc,
+    white:   0xf4f4f6,
     yellow:  0xfacc15,
     green:   0x16a34a,
     blue:    0x2563eb,
     red:     0xdc2626,
     orange:  0xf97316,
-    dark:    0x1e293b,
-    hidden:  0x334155,
-    blind:   0x172033,
-    plastic: 0x090d16
+    dark:    0x26262f,
+    hidden:  0x3b3b47,
+    blind:   0x1a1a22,
+    plastic: 0x09090c
 };
 
 export const COLOR_CSS = {

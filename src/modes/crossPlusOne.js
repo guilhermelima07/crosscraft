@@ -12,6 +12,7 @@ import {
 import { CrossSolver } from '../solver.js';
 import { SoundFX } from '../audio.js';
 import { SkillStore } from '../storage.js';
+import { Icons } from '../icons.js';
 
 export class CrossPlusOneController {
     constructor({ panelEl, onLoadPuzzle, onSelectSlotPreview, onAnimateCross, onStatsChanged, onToast }) {
@@ -24,7 +25,7 @@ export class CrossPlusOneController {
 
         this.puzzle = null;
         this.yRot = 0;
-        this.selectedSlot = null; // View-relative slot name, e.g. 'UFR'
+        this.selectedSlot = null;
         this.phase = 'predict';   // 'predict' | 'animating' | 'revealed'
         this.activeStepIdx = -1;
         this.wasHit = false;
@@ -58,7 +59,6 @@ export class CrossPlusOneController {
 
     setViewRotation(newYRot) {
         if (!this.active) return;
-        // Convert previously selected canonical slot so selection stays pinned in 3D space
         const prevCanon = this.selectedSlot ? viewSlotToCanonicalCorner(this.selectedSlot, this.yRot) : null;
         this.yRot = newYRot;
         if (prevCanon) {
@@ -123,8 +123,8 @@ export class CrossPlusOneController {
                 if (this.onToast) {
                     this.onToast(
                         hit
-                            ? `👀 Lookahead Hit! Corner landed cleanly at ${actualSlot}!`
-                            : `Landed at ${actualSlot} (you predicted ${this.selectedSlot})`,
+                            ? `Lookahead hit — corner landed at ${actualSlot}`
+                            : `Landed at ${actualSlot} (predicted ${this.selectedSlot})`,
                         hit ? 'emerald' : 'amber'
                     );
                 }
@@ -167,91 +167,78 @@ export class CrossPlusOneController {
             const name = MOVES[viewId].name;
             const isActive = this.phase === 'animating' && idx === this.activeStepIdx;
             const isDone = this.phase === 'animating' && idx < this.activeStepIdx;
-            const cls = isActive
-                ? 'px-2 py-0.5 rounded-lg bg-fuchsia-500 text-slate-950 font-extrabold text-xs scale-105 transition-all'
-                : (isDone
-                    ? 'px-2 py-0.5 rounded-lg bg-slate-800 text-emerald-300 font-bold text-xs'
-                    : 'px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-cyan-300 font-bold text-xs');
-            return `<span class="${cls} font-mono">${name}</span>`;
+            const cls = isActive ? 'move-token is-active' : (isDone ? 'move-token is-done' : 'move-token');
+            return `<span class="${cls}">${name}</span>`;
         }).join('');
 
         const renderSlotRow = (slots) => slots.map((slot) => {
             const isSelected = this.selectedSlot === slot;
             const isActual = this.phase === 'revealed' && slot === actualSlot;
-            let cls = 'move-btn text-slate-200';
+            let stateCls = '';
 
             if (this.phase === 'revealed') {
-                if (isActual) {
-                    cls = 'bg-emerald-600 border-2 border-emerald-300 text-slate-950 shadow-md shadow-emerald-500/30';
-                } else if (isSelected && !this.wasHit) {
-                    cls = 'bg-rose-900/80 border-2 border-rose-400 text-rose-200';
-                } else {
-                    cls = 'bg-slate-950/70 border border-slate-800 text-slate-500';
-                }
+                if (isActual) stateCls = 'is-hit';
+                else if (isSelected && !this.wasHit) stateCls = 'is-miss';
             } else if (isSelected) {
-                cls = 'bg-cyan-500/25 border-2 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-500/20';
+                stateCls = 'is-selected';
             }
 
             return `
-                <button type="button" data-corner-slot="${slot}" ${this.phase !== 'predict' ? 'disabled' : ''}
-                    class="${cls} rounded-xl py-2 font-mono text-xs font-extrabold transition-all">
+                <button type="button" data-corner-slot="${slot}" ${this.phase !== 'predict' ? 'disabled' : ''} class="slot-btn ${stateCls}">
                     ${slot}
                 </button>
             `;
         }).join('');
 
-        const topSlots = CORNER_SLOT_NAMES.slice(0, 4);    // UBL, UBR, UFL, UFR
-        const bottomSlots = CORNER_SLOT_NAMES.slice(4, 8); // DBL, DBR, DFL, DFR
+        const topSlots = CORNER_SLOT_NAMES.slice(0, 4);
+        const bottomSlots = CORNER_SLOT_NAMES.slice(4, 8);
 
         let actionBarHtml = '';
         if (this.phase === 'predict') {
             const ready = Boolean(this.selectedSlot);
             actionBarHtml = `
                 <button id="btn-c1-verify" type="button" ${ready ? '' : 'disabled'}
-                    class="${ready ? 'action-btn-emerald text-white' : 'bg-slate-800/80 border border-slate-700/70 text-slate-400'} flex-1 py-2.5 rounded-xl text-xs font-extrabold transition-all">
-                    ${ready ? `▶ Verify ${this.selectedSlot}` : 'Tap predicted landing slot (or 3D corner)'}
+                    class="${ready ? 'btn-primary' : 'btn-ghost'}" style="flex:1;height:40px;">
+                    ${ready ? `${Icons.play(12)} Verify ${this.selectedSlot}` : 'Select predicted landing slot (or tap 3D corner)'}
                 </button>
             `;
         } else if (this.phase === 'animating') {
             actionBarHtml = `
-                <div class="flex-1 py-2.5 rounded-xl text-xs font-bold text-center bg-fuchsia-950/50 border border-fuchsia-500/40 text-fuchsia-200">
-                    👀 Tracking neon corner through cross...
+                <div class="seq-box" style="flex:1;padding:10px;text-align:center;font-size:12px;font-weight:600;color:var(--text-secondary);">
+                    Tracking highlighted F2L corner through cross...
                 </div>
             `;
         } else {
             actionBarHtml = `
-                <button id="btn-c1-replay" type="button" class="move-btn px-3.5 py-2.5 rounded-xl text-xs font-bold text-emerald-300">
-                    🔁 Replay
+                <button id="btn-c1-replay" type="button" class="util-btn" style="padding:0 14px;">
+                    ${Icons.reset(14)} Replay
                 </button>
-                <button id="btn-c1-next" type="button" class="action-btn-primary flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white">
-                    ${this.wasHit ? '🏆 Hit! Next Lookahead →' : `Landed ${actualSlot} · Next →`}
+                <button id="btn-c1-next" type="button" class="util-btn-next" style="flex:1;">
+                    <span>${this.wasHit ? 'Hit · Next Lookahead' : `Landed ${actualSlot} · Next`}</span>
+                    ${Icons.arrowRight(14)}
                 </button>
             `;
         }
 
         this.panelEl.innerHTML = `
-            <div class="flex flex-col gap-2">
-                <div class="bg-slate-950/80 border border-fuchsia-500/35 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-1.5 text-[11px]">
-                        <span class="w-2.5 h-2.5 rounded-sm bg-fuchsia-400 shadow-[0_0_8px_#e879f9] shrink-0"></span>
-                        <span class="font-bold text-fuchsia-200">Start: <span class="font-mono text-white">${startSlot}</span></span>
+            <div class="col-gap" style="gap:10px;">
+                <div class="lookahead-banner">
+                    <div class="row-gap" style="gap:7px;">
+                        <span class="color-pip" style="width:9px;height:9px;border-radius:3px;background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.7);"></span>
+                        <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">Start <strong class="mono" style="color:var(--text-primary);">${startSlot}</strong></span>
                     </div>
-                    <div class="flex items-center gap-1 flex-wrap">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Cross:</span>
+                    <div class="row-gap" style="gap:5px;flex-wrap:wrap;">
+                        <span class="text-muted" style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">Cross</span>
                         ${moveChipsHtml}
                     </div>
                 </div>
 
-                <div class="flex flex-col gap-1.5">
-                    <div class="grid grid-cols-4 gap-1.5">
-                        ${renderSlotRow(topSlots)}
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        ${renderSlotRow(bottomSlots)}
-                    </div>
+                <div class="col-gap" style="gap:6px;">
+                    <div class="slot-grid-4">${renderSlotRow(topSlots)}</div>
+                    <div class="slot-grid-4">${renderSlotRow(bottomSlots)}</div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="row-gap" style="padding-top:2px;">
                     ${actionBarHtml}
                 </div>
             </div>
@@ -270,9 +257,7 @@ export class CrossPlusOneController {
         const nextBtn = this.panelEl.querySelector('#btn-c1-next');
         if (nextBtn) {
             nextBtn.addEventListener('click', () => {
-                // Trigger parent's Next button flow via custom event or direct callback
-                const evt = new CustomEvent('crosscraft:next-puzzle');
-                window.dispatchEvent(evt);
+                window.dispatchEvent(new CustomEvent('crosscraft:next-puzzle'));
             });
         }
     }

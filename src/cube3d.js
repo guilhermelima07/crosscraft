@@ -1,12 +1,11 @@
 // =========================================================================
-// INTERACTIVE 3D SPEEDCUBE ENGINE (Three.js r128)
-// Supports:
-//  - Progressive active edges (2 / 3 / 4 edges)
-//  - Hidden side centers (Relative Cross mode)
-//  - Blindfold sticker hiding (WCA 15s Blind)
-//  - Full 6-color mode (Best Cross Scout)
-//  - Neon F2L corner glow & 3D slot markers (Cross + 1 Tracker)
-//  - Orbit, pinch-to-zoom, Peek D, optional swipe-to-turn
+// FLAGSHIP 3D SPEEDCUBE ENGINE (Three.js r128 — Obsidian Studio Edition)
+// Features:
+//  - Chamfered / beveled speedcube cubie bodies
+//  - Florian-style rounded glossy sticker tiles with exact UV normalization
+//  - Soft floating studio contact shadow pedestal
+//  - Progressive active edges (2 / 3 / 4), Hidden Side Centers, Blindfold,
+//    and Amber-Gold F2L Corner Lookahead highlight + 3D slot wireframes
 // =========================================================================
 
 import {
@@ -29,6 +28,86 @@ function getCrossEdgeIndex(x, y, z) {
     return -1;
 }
 
+// Create a rounded square THREE.Shape centered at (0, 0)
+function makeRoundedRectShape(THREE, size, radius) {
+    const h = size / 2;
+    const r = Math.min(radius, h * 0.45);
+    const shape = new THREE.Shape();
+    shape.moveTo(-h + r, -h);
+    shape.lineTo(h - r, -h);
+    shape.quadraticCurveTo(h, -h, h, -h + r);
+    shape.lineTo(h, h - r);
+    shape.quadraticCurveTo(h, h, h - r, h);
+    shape.lineTo(-h + r, h);
+    shape.quadraticCurveTo(-h, h, -h, h - r);
+    shape.lineTo(-h, -h + r);
+    shape.quadraticCurveTo(-h, -h, -h + r, -h);
+    return shape;
+}
+
+// Chamfered / beveled cubie body (~0.95 outer width with smooth specular edges)
+function createBeveledCubieGeometry(THREE) {
+    const inner = 0.80;
+    const bevel = 0.072;
+    const shape = makeRoundedRectShape(THREE, inner, 0.085);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: inner,
+        bevelEnabled: true,
+        bevelThickness: bevel,
+        bevelSize: bevel,
+        bevelSegments: 3,
+        curveSegments: 5
+    });
+    geo.center();
+    geo.computeVertexNormals();
+    return geo;
+}
+
+// Florian-style rounded sticker tile with normalized [0..1] UVs for crisp center labels
+function createFlorianTileGeometry(THREE, size = 0.78, radius = 0.13) {
+    const shape = makeRoundedRectShape(THREE, size, radius);
+    const geo = new THREE.ShapeGeometry(shape, 5);
+    const posAttr = geo.attributes.position;
+    const uvAttr = geo.attributes.uv;
+    const half = size / 2;
+    for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i);
+        uvAttr.setXY(i, (x + half) / size, (y + half) / size);
+    }
+    uvAttr.needsUpdate = true;
+    return geo;
+}
+
+// Soft radial ambient contact shadow under the floating speedcube
+function createContactShadowMesh(THREE) {
+    const size = 256;
+    const cvs = document.createElement('canvas');
+    cvs.width = size;
+    cvs.height = size;
+    const ctx = cvs.getContext('2d');
+
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 12, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+    grad.addColorStop(0.45, 'rgba(0, 0, 0, 0.28)');
+    grad.addColorStop(0.8, 'rgba(0, 0, 0, 0.06)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    const tex = new THREE.CanvasTexture(cvs);
+    const geo = new THREE.PlaneGeometry(5.6, 5.6);
+    const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(0, -2.35, 0);
+    return mesh;
+}
+
 export const Cube3D = {
     scene: null,
     camera: null,
@@ -46,13 +125,13 @@ export const Cube3D = {
     centerTextures: {},
     callbacks: {},
 
-    // Camera spherical orbit & zoom state (zoomed out comfortably by default)
-    defaultTheta: 0.62,
-    defaultPhi: 1.12,
-    theta: 0.62,
-    phi: 1.12,
-    targetTheta: 0.62,
-    targetPhi: 1.12,
+    // Balanced flagship hero camera framing
+    defaultTheta: 0.58,
+    defaultPhi: 1.09,
+    theta: 0.58,
+    phi: 1.09,
+    targetTheta: 0.58,
+    targetPhi: 1.09,
 
     camZoom: 1.0,
     targetZoom: 1.0,
@@ -74,11 +153,11 @@ export const Cube3D = {
     activeEdgeCount: 4,
     swipeToTurn: false,
 
-    // Cross + 1 Lookahead visual state
-    neonCornerHomePos: null,   // e.g. [1, -1, 1] or null
+    // Cross + 1 Lookahead visual state (electric amber-gold accent — zero purple)
+    neonCornerHomePos: null,
     neonHaloMesh: null,
-    predictedSlotPos: null,    // Canonical [x,y,z]
-    actualSlotPos: null,       // Canonical [x,y,z]
+    predictedSlotPos: null,
+    actualSlotPos: null,
     allowCornerTap: false,
 
     // Pointer / Touch Gesture State
@@ -105,7 +184,7 @@ export const Cube3D = {
         this.raycaster = new THREE.Raycaster();
 
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+        this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
 
         this.renderer = new THREE.WebGLRenderer({
             canvas: canvasEl,
@@ -115,21 +194,24 @@ export const Cube3D = {
         });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-        // Studio 3-point lighting for crisp speedcube sheen
-        const ambient = new THREE.AmbientLight(0xffffff, 0.74);
+        // Studio product photography lighting rig
+        const ambient = new THREE.AmbientLight(0xf8fafc, 0.68);
         this.scene.add(ambient);
 
-        const keyLight = new THREE.DirectionalLight(0xffffff, 0.68);
-        keyLight.position.set(6, 10, 8);
+        const keyLight = new THREE.DirectionalLight(0xfffcf5, 0.85);
+        keyLight.position.set(6, 11, 8);
         this.scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.34);
-        fillLight.position.set(-8, -4, 6);
-        this.scene.add(fillLight);
-
-        const rimLight = new THREE.DirectionalLight(0xe2e8f0, 0.25);
-        rimLight.position.set(0, 6, -9);
+        const rimLight = new THREE.DirectionalLight(0xe2e8f0, 0.42);
+        rimLight.position.set(-8, 6, -7);
         this.scene.add(rimLight);
+
+        const underBounce = new THREE.DirectionalLight(0xa1a1aa, 0.28);
+        underBounce.position.set(-4, -9, 5);
+        this.scene.add(underBounce);
+
+        // Floating studio contact shadow directly under cube
+        this.scene.add(createContactShadowMesh(THREE));
 
         this.cubeRoot = new THREE.Group();
         this.scene.add(this.cubeRoot);
@@ -150,7 +232,7 @@ export const Cube3D = {
         this.startLoop();
     },
 
-    // Painted center sticker texture with U/D/R/L/F/B letter (or neutral gray for hidden/blind centers)
+    // Precision etched center tile texture
     getCenterLabelTexture(colorKey, letter) {
         const THREE = globalThis.THREE;
         const key = `${colorKey}_${letter}`;
@@ -163,12 +245,12 @@ export const Cube3D = {
         const ctx = cvs.getContext('2d');
 
         const bg = colorKey === 'hidden'
-            ? '#334155'
-            : (colorKey === 'blind' ? '#1e293b' : (COLOR_CSS[colorKey] || '#1e293b'));
+            ? '#3b3b47'
+            : (colorKey === 'blind' ? '#1c1c24' : (COLOR_CSS[colorKey] || '#26262f'));
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, size, size);
 
-        // Subtle specular sheen
+        // Subtle studio top-to-bottom tile sheen
         const grad = ctx.createLinearGradient(0, 0, 0, size);
         grad.addColorStop(0, 'rgba(255,255,255,0.16)');
         grad.addColorStop(0.5, 'rgba(255,255,255,0)');
@@ -178,12 +260,12 @@ export const Cube3D = {
 
         const isLight = (colorKey === 'white' || colorKey === 'yellow');
         ctx.fillStyle = colorKey === 'hidden' || colorKey === 'blind'
-            ? '#94a3b8'
-            : (isLight ? '#0f172a' : '#ffffff');
-        ctx.font = '800 132px Inter, system-ui, sans-serif';
+            ? 'rgba(244, 244, 246, 0.55)'
+            : (isLight ? 'rgba(9, 9, 12, 0.84)' : 'rgba(255, 255, 255, 0.92)');
+        ctx.font = '700 108px Inter, -apple-system, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(letter, size / 2, size / 2 + 6);
+        ctx.fillText(letter, size / 2, size / 2 + 4);
 
         const tex = new THREE.CanvasTexture(cvs);
         tex.anisotropy = 4;
@@ -197,22 +279,23 @@ export const Cube3D = {
         this.cubies = [];
         this.raycastTargets = [];
 
-        const bodyGeo = new THREE.BoxGeometry(0.94, 0.94, 0.94);
+        const bodyGeo = createBeveledCubieGeometry(THREE);
         const bodyMat = new THREE.MeshStandardMaterial({
             color: COLOR_HEX.plastic,
-            roughness: 0.35,
-            metalness: 0.15
+            roughness: 0.34,
+            metalness: 0.16
         });
 
-        const stickerGeo = new THREE.PlaneGeometry(0.80, 0.80);
+        const stickerGeo = createFlorianTileGeometry(THREE, 0.78, 0.13);
+        const offset = 0.478;
 
         const faceSpecs = [
-            { face: 'U', cond: (x, y, z) => y ===  1, pos: [ 0,  0.476,  0], rot: [-Math.PI / 2, 0, 0] },
-            { face: 'D', cond: (x, y, z) => y === -1, pos: [ 0, -0.476,  0], rot: [ Math.PI / 2, 0, 0] },
-            { face: 'R', cond: (x, y, z) => x ===  1, pos: [ 0.476,  0,  0], rot: [0,  Math.PI / 2, 0] },
-            { face: 'L', cond: (x, y, z) => x === -1, pos: [-0.476,  0,  0], rot: [0, -Math.PI / 2, 0] },
-            { face: 'F', cond: (x, y, z) => z ===  1, pos: [ 0,  0,  0.476], rot: [0, 0, 0] },
-            { face: 'B', cond: (x, y, z) => z === -1, pos: [ 0,  0, -0.476], rot: [0, Math.PI, 0] }
+            { face: 'U', cond: (x, y, z) => y ===  1, pos: [ 0,  offset,  0], rot: [-Math.PI / 2, 0, 0] },
+            { face: 'D', cond: (x, y, z) => y === -1, pos: [ 0, -offset,  0], rot: [ Math.PI / 2, 0, 0] },
+            { face: 'R', cond: (x, y, z) => x ===  1, pos: [ offset,  0,  0], rot: [0,  Math.PI / 2, 0] },
+            { face: 'L', cond: (x, y, z) => x === -1, pos: [-offset,  0,  0], rot: [0, -Math.PI / 2, 0] },
+            { face: 'F', cond: (x, y, z) => z ===  1, pos: [ 0,  0,  offset], rot: [0, 0, 0] },
+            { face: 'B', cond: (x, y, z) => z === -1, pos: [ 0,  0, -offset], rot: [0, Math.PI, 0] }
         ];
 
         for (let x = -1; x <= 1; x++) {
@@ -235,7 +318,7 @@ export const Cube3D = {
                         if (spec.cond(x, y, z)) {
                             const mat = new THREE.MeshStandardMaterial({
                                 color: 0xffffff,
-                                roughness: 0.28,
+                                roughness: 0.22,
                                 metalness: 0.04
                             });
                             const mesh = new THREE.Mesh(stickerGeo, mat);
@@ -298,7 +381,6 @@ export const Cube3D = {
 
     setNeonCorner(homePos) {
         const THREE = globalThis.THREE;
-        // Remove previous halo
         if (this.neonHaloMesh && this.neonHaloMesh.parent) {
             this.neonHaloMesh.parent.remove(this.neonHaloMesh);
             if (this.neonHaloMesh.geometry) this.neonHaloMesh.geometry.dispose();
@@ -311,7 +393,7 @@ export const Cube3D = {
             const target = this.cubies.find((c) => this.isSamePos(c.homePos, this.neonCornerHomePos));
             if (target) {
                 const edgesGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06, 1.06, 1.06));
-                const lineMat = new THREE.LineBasicMaterial({ color: 0xe879f9 });
+                const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24 });
                 const halo = new THREE.LineSegments(edgesGeo, lineMat);
                 target.group.add(halo);
                 this.neonHaloMesh = halo;
@@ -336,7 +418,7 @@ export const Cube3D = {
             const mat = new THREE.MeshBasicMaterial({
                 color: colorHex,
                 transparent: true,
-                opacity: 0.28,
+                opacity: 0.22,
                 depthWrite: false
             });
             const mesh = new THREE.Mesh(boxGeo, mat);
@@ -352,7 +434,7 @@ export const Cube3D = {
 
         if (this.predictedSlotPos) {
             const isMatch = this.actualSlotPos && this.isSamePos(this.predictedSlotPos, this.actualSlotPos);
-            addMarker(this.predictedSlotPos, isMatch ? 0x10b981 : 0x38bdf8, 1.12);
+            addMarker(this.predictedSlotPos, isMatch ? 0x10b981 : 0xf4f4f6, 1.12);
         }
         if (this.actualSlotPos && !this.isSamePos(this.predictedSlotPos, this.actualSlotPos)) {
             addMarker(this.actualSlotPos, 0x10b981, 1.16);
@@ -374,37 +456,42 @@ export const Cube3D = {
                     s.mat.map = null;
                     s.mat.color.setHex(COLOR_HEX.blind);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.45;
                 } else if (this.blindHidden && c.isCenter) {
-                    // Keep dark neutral face letters during blind entry so orientation stays unambiguous
                     const viewLetter = canonicalFaceToView(s.origFace, this.yRot);
                     s.mat.map = this.showLabels ? this.getCenterLabelTexture('blind', viewLetter) : null;
                     s.mat.color.setHex(this.showLabels ? 0xffffff : COLOR_HEX.blind);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.38;
                 } else if (this.hiddenSideCenters && isSideCenter) {
-                    // Relative Cross (Hidden Centers): blank gray side centers!
                     const viewLetter = canonicalFaceToView(s.origFace, this.yRot);
                     s.mat.map = this.showLabels ? this.getCenterLabelTexture('hidden', viewLetter) : null;
                     s.mat.color.setHex(this.showLabels ? 0xffffff : COLOR_HEX.hidden);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.36;
                 } else if (c.isCenter && this.showLabels) {
                     const viewLetter = canonicalFaceToView(s.origFace, this.yRot);
                     s.mat.map = this.getCenterLabelTexture(colorName, viewLetter);
                     s.mat.color.setHex(0xffffff);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.22;
                 } else if (isNeonTarget) {
-                    // Neon F2L corner stands out vividly even in focus mode!
                     s.mat.map = null;
                     s.mat.color.setHex(COLOR_HEX[colorName]);
-                    s.mat.emissive.setHex(0x701a75);
-                    s.mat.emissiveIntensity = 0.65;
+                    s.mat.emissive.setHex(0x78350f);
+                    s.mat.emissiveIntensity = 0.55;
+                    s.mat.roughness = 0.18;
                 } else if (visibleInFocus) {
                     s.mat.map = null;
                     s.mat.color.setHex(COLOR_HEX[colorName]);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.22;
                 } else {
+                    // Matte titanium-graphite inactive cubies clearly silhouetted against obsidian stage
                     s.mat.map = null;
                     s.mat.color.setHex(COLOR_HEX.dark);
                     s.mat.emissive.setHex(0x000000);
+                    s.mat.roughness = 0.55;
                 }
                 s.mat.needsUpdate = true;
             });
@@ -422,7 +509,7 @@ export const Cube3D = {
         const rotQuat = new THREE.Quaternion().setFromAxisAngle(axisVec, angle);
 
         this.cubies.forEach((c) => {
-            if (c.pos[axisIdx] === move.layer) {
+            if (c.pos[axisIdx] === move.layer && !c.isCenter) {
                 c.pos = rotateIntVec(c.pos, move.axis, move.axisSteps);
                 c.group.position.set(c.pos[0], c.pos[1], c.pos[2]);
                 c.group.quaternion.premultiply(rotQuat);
@@ -444,7 +531,7 @@ export const Cube3D = {
         const move = MOVES[item.mId];
         const axisIdx = move.axis === 'x' ? 0 : (move.axis === 'y' ? 1 : 2);
 
-        const affected = this.cubies.filter((c) => c.pos[axisIdx] === move.layer);
+        const affected = this.cubies.filter((c) => c.pos[axisIdx] === move.layer && !c.isCenter);
         this.pivotGroup.position.set(0, 0, 0);
         this.pivotGroup.rotation.set(0, 0, 0);
         this.pivotGroup.quaternion.identity();
@@ -507,9 +594,9 @@ export const Cube3D = {
             def.axis === 'z' ? 1.04 : 3.06
         );
         const mat = new THREE.MeshBasicMaterial({
-            color: hexColor || 0x38bdf8,
+            color: hexColor || 0xf4f4f6,
             transparent: true,
-            opacity: 0.22,
+            opacity: 0.18,
             depthWrite: false
         });
         const box = new THREE.Mesh(geo, mat);
@@ -563,10 +650,16 @@ export const Cube3D = {
     },
 
     getBaseDistance() {
-        const w = this.container ? this.container.clientWidth : 375;
+        const w = this.container ? this.container.clientWidth : 400;
         const h = this.container ? this.container.clientHeight : 400;
         const aspect = w / Math.max(h, 1);
-        return aspect < 0.88 ? 8.6 : (aspect < 1.15 ? 8.1 : 7.8);
+        const vFovRad = ((this.camera && this.camera.fov) ? this.camera.fov : 34) * (Math.PI / 180);
+        const halfTanV = Math.tan(vFovRad / 2);
+        const halfTanH = halfTanV * aspect;
+        // Keep the 3x3 speedcube comfortably framed (~58% of limiting stage axis) with studio margins
+        const fitV = 2.35 / (0.60 * halfTanV);
+        const fitH = 2.35 / (0.62 * halfTanH);
+        return Math.max(fitV, fitH, 10.4);
     },
 
     zoomBy(delta) {
@@ -620,7 +713,7 @@ export const Cube3D = {
             dist * Math.cos(this.phi),
             dist * sinPhi * Math.cos(this.theta)
         );
-        this.camera.lookAt(0, 0, 0);
+        this.camera.lookAt(0, -0.05, 0);
     },
 
     setupResizeObserver() {
@@ -811,7 +904,6 @@ export const Cube3D = {
                         this.dragMode = 'swiped';
                         this.swipeHit = null;
                         if (this.callbacks.onCanonicalSwipe) this.callbacks.onCanonicalSwipe(moveId);
-                        if (this.callbacks.onGestureUsed) this.callbacks.onGestureUsed();
                     } else {
                         this.dragMode = 'orbit';
                         this.swipeHit = null;
@@ -834,7 +926,6 @@ export const Cube3D = {
         });
 
         const endPointer = (e) => {
-            // Support tapping directly on a 3D corner in Cross + 1 Tracker mode
             if (this.pointers.size === 1 && this.pointerMovedDist < 10 && this.allowCornerTap && this.callbacks.onCornerTap) {
                 const hit = this.pickSticker(e.clientX, e.clientY);
                 if (hit && hit.cubie.isCorner) {
@@ -882,9 +973,8 @@ export const Cube3D = {
                 }
             }
 
-            // Gentle neon pulse on Cross+1 halo
             if (this.neonHaloMesh) {
-                const pulse = 1.0 + 0.035 * Math.sin(now * 0.007);
+                const pulse = 1.0 + 0.03 * Math.sin(now * 0.007);
                 this.neonHaloMesh.scale.set(pulse, pulse, pulse);
             }
 
