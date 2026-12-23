@@ -243,6 +243,13 @@ export class LiveCubeController {
         const st = SmartCube.getStatus();
 
         if (!st.connected) {
+            const btnLabel = st.connecting
+                ? 'Connecting...'
+                : (st.driverLoading ? 'Loading BLE Driver...' : 'Connect GAN Cube');
+            const errHtml = st.lastError
+                ? `<div class="status-badge amber" style="width:100%;justify-content:center;text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-size:11px;padding:6px 10px;">${st.lastError}</div>`
+                : '';
+
             this.panelEl.innerHTML = `
                 <div class="seq-box" style="gap:12px;text-align:center;padding:18px 14px;">
                     <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
@@ -253,9 +260,11 @@ export class LiveCubeController {
                         </div>
                     </div>
 
+                    ${errHtml}
+
                     <button id="btn-live-connect" type="button" class="btn-primary" style="width:100%;height:42px;">
                         ${Icons.bluetooth(15)}
-                        <span>${st.connecting ? 'Connecting...' : 'Connect GAN Cube'}</span>
+                        <span>${btnLabel}</span>
                     </button>
 
                     <div class="text-muted" style="font-size:11px;">
